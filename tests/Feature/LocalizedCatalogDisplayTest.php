@@ -26,3 +26,24 @@ it('serves catalog content translated on a prefixed locale', function () {
     expect($content)->toContain('Test subcategory')   // localized category name (accessor)
         ->and($content)->toContain('Colour');          // dictionary-translated attribute label
 });
+
+it('labels attribute filter values in the active locale but keeps the raw value for filtering', function () {
+    Translation::create(['source_text' => 'შავი', 'en' => 'Black']);
+    Category::forceCreate(['code' => 'ZZ10', 'name' => 'ტესტ კატეგორია', 'slug' => 'zz-filter', 'parent_id' => null, 'level' => 1, 'sort_order' => 0]);
+    Category::forceCreate(['code' => 'ZZ11', 'name' => 'ქვე კატეგორია', 'slug' => 'zz-filter-sub', 'parent_id' => 'ZZ10', 'level' => 2, 'sort_order' => 0]);
+    foreach ([['ZZF1', 'შავი'], ['ZZF2', '20 კგ (არარეკომენდირებული)']] as [$no, $value]) {
+        $item = Item::create(['no' => $no, 'category_code' => 'ZZ11', 'name' => 'ტესტ ნივთი', 'slug' => 'zz-'.$no, 'inventory' => 2, 'unit_price' => 9]);
+        Attribute::create(['item_id' => $item->id, 'bc_attribute_id' => 998, 'name' => 'ფერი', 'value' => $value]);
+    }
+
+    $attribute = $this->getJson('/en/zz-filter')->assertOk()->json('attributes.0');
+
+    expect($attribute['values'])->toContain('შავი', '20 კგ (არარეკომენდირებული)')
+        ->and($attribute['labels']['შავი'])->toBe('Black')
+        ->and($attribute['labels']['20 კგ (არარეკომენდირებული)'])->toBe('20 kg (არარეკომენდირებული)');
+
+    URL::forceRootUrl(null);
+    $ka = $this->getJson('/zz-filter')->assertOk()->json('attributes.0.labels');
+
+    expect($ka['შავი'])->toBe('შავი');
+});

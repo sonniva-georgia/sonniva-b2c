@@ -53,6 +53,12 @@ const selected = ref(
     Object.fromEntries((props.attributes ?? []).map(attr => [attr.id, parsedFilters[attr.id] ?? []]))
 );
 
+const attributeLabels = computed(() =>
+    Object.fromEntries((props.attributes ?? []).map(attr => [attr.id, attr.labels ?? {}]))
+);
+
+const valueLabel = (attrId, value) => attributeLabels.value[attrId]?.[value] ?? value;
+
 const buildQuery = (attrVal) => {
     const filters = Object.fromEntries(
         Object.entries(attrVal).filter(([, values]) => values.length > 0)
@@ -139,7 +145,7 @@ const activeChips = computed(() => {
                 type: 'attribute',
                 attrId,
                 value: val,
-                label: val
+                label: valueLabel(attrId, val)
             })
         })
     })
@@ -363,7 +369,7 @@ function removeChip(chip) {
 
                                 <div
                                     v-for="val in attr.values.filter(v =>
-                                    !attrSearch[attr.id] || v.toLowerCase().includes(attrSearch[attr.id].toLowerCase())
+                                    !attrSearch[attr.id] || valueLabel(attr.id, v).toLowerCase().includes(attrSearch[attr.id].toLowerCase())
                                 )"
                                     :key="val"
                                     class="flex items-center gap-2.5 mb-2"
@@ -373,7 +379,7 @@ function removeChip(chip) {
                                         :value="val"
                                         v-model="selected[attr.id]"
                                     />
-                                    <label :for="`attr-${attr.id}-${val}`" class="text-sm text-gray-600 cursor-pointer hover:text-gray-900 transition-colors">{{ val }}</label>
+                                    <label :for="`attr-${attr.id}-${val}`" class="text-sm text-gray-600 cursor-pointer hover:text-gray-900 transition-colors">{{ valueLabel(attr.id, val) }}</label>
                                 </div>
                             </Panel>
                         </div>

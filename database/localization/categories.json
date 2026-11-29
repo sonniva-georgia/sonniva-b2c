@@ -667,9 +667,9 @@
     },
     "1201-04": {
         "source": "",
-        "en": "Stemware holders",
-        "ru": "Держатели для бокалов",
-        "tr": "Kadeh askıları"
+        "en": "Kitchen organisers",
+        "ru": "Кухонные органайзеры",
+        "tr": "Mutfak düzenleyicileri"
     },
     "1201-05": {
         "source": "",
@@ -1954,5 +1954,29 @@
         "en": "Plumber's hemp",
         "ru": "Сантехнический лён",
         "tr": "Tesisatçı keteni"
+    },
+    "1300-03": {
+        "source": "წიბო სამზარეულოს ზედაპირისთის",
+        "en": "Worktop edge banding",
+        "ru": "Кромка для столешниц",
+        "tr": "Tezgâh kenar bandı"
+    },
+    "1419": {
+        "source": "ალუმინის ფურცელი",
+        "en": "Aluminium sheets",
+        "ru": "Алюминиевые листы",
+        "tr": "Alüminyum levhalar"
+    },
+    "1502-07": {
+        "source": "კვადრატული მოაჯირის სახელური",
+        "en": "Square railing handrails",
+        "ru": "Поручни для квадратных перил",
+        "tr": "Kare korkuluk küpeşteleri"
+    },
+    "1503-05": {
+        "source": "შუშის მოაჯირის სახელური",
+        "en": "Glass railing handrails",
+        "ru": "Поручни для стеклянных перил",
+        "tr": "Cam korkuluk küpeşteleri"
     }
 }

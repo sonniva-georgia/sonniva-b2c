@@ -67,11 +67,16 @@ class ItemController extends Controller
 
         $attributes = $allAttributes
             ->groupBy('bc_attribute_id')
-            ->map(fn ($group) => [
-                'id' => $group->first()->bc_attribute_id,
-                'name' => Translation::get($group->first()->name),
-                'values' => $group->pluck('value')->filter()->unique()->values(),
-            ])
+            ->map(function ($group) {
+                $values = $group->pluck('value')->filter()->unique()->values();
+
+                return [
+                    'id' => $group->first()->bc_attribute_id,
+                    'name' => Translation::get($group->first()->name),
+                    'values' => $values,
+                    'labels' => $values->mapWithKeys(fn (string $value) => [$value => Translation::get($value)]),
+                ];
+            })
             ->values()
             ->filter(fn ($attr) => $attr['values']->count() >= 2)
             ->values();

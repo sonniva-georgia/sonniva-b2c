@@ -4,13 +4,13 @@
 // unit substitution over every untranslated item name. Names left with
 // residual Georgian are still imported (partial) and flagged needs_review.
 
-require getenv('HOME').'/Sites/sonniva-sales/vendor/autoload.php';
-$app = require getenv('HOME').'/Sites/sonniva-sales/bootstrap/app.php';
-$app->make(Kernel::class)->bootstrap();
-
 use App\Models\Item;
 use App\Models\Translation;
 use Illuminate\Contracts\Console\Kernel;
+
+require getenv('HOME').'/Sites/sonniva-sales/vendor/autoload.php';
+$app = require getenv('HOME').'/Sites/sonniva-sales/bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
 
 // ── hand-built phrase map: ka => [en, ru, tr] ────────────────────────────
 $phrases = [
@@ -886,7 +886,7 @@ $phrases = [
     'ერთდონიანი უჯრის მიმმართველით' => ['with single-tier drawer slide', 'с одноуровневой направляющей ящика', 'tek katlı çekmece raylı'],
     'ერთდონიანი' => ['single-tier', 'одноуровневый', 'tek katlı'],
     'ორდონიანი' => ['two-tier', 'двухуровневый', 'iki katlı'],
-    'ფუჟერი' => ['stemware holder', 'держатель для бокалов', 'kadeh askısı'],
+    'ფუჟერი' => ['kitchen organiser', 'кухонный органайзер', 'mutfak düzenleyici'],
     'სექციანი' => ['-section', '-секционный', ' bölmeli'],
     'ძირის გარეშე' => ['no base', 'без основания', 'tabansız'],
     'PVC-ალუმინის კომბინაცია' => ['PVC-aluminium combination', 'комбинация ПВХ-алюминий', 'PVC-alüminyum kombinasyonu'],
@@ -1927,9 +1927,9 @@ $phrases = [
     'ფლიანეცი მაღალი ყელით' => ['flange with tall collar', 'фланец с высокой шейкой', 'yüksek boyunlu flanş'],
     'მაღალი ყელით' => ['with tall collar', 'с высокой шейкой', 'yüksek boyunlu'],
     'ყელით' => ['with collar', 'с шейкой', 'boyunlu'],
-    'ფუჟერის მაღალი ფლიანეცი' => ['tall stemware-holder flange', 'высокий фланец для бокальницы', 'yüksek kadehlik flanşı'],
-    'ფუჟერის' => ['stemware', 'для бокальницы', 'kadehlik'],
-    'ფუჟერის მაღალი ფლიანეცი შიდა საშურუპ' => ['tall stemware-holder flange, internal thread', 'высокий фланец для бокальницы, внутренняя резьба', 'iç dişli yüksek kadehlik flanşı'],
+    'ფუჟერის მაღალი ფლიანეცი' => ['tall cup flange', 'высокий фланец-чашка', 'yüksek kap flanşı'],
+    'ფუჟერის' => ['cup', 'чашечный', 'kap'],
+    'ფუჟერის მაღალი ფლიანეცი შიდა საშურუპ' => ['tall cup flange, internal screw hole', 'высокий фланец-чашка, внутреннее крепление под шуруп', 'iç vida yuvalı yüksek kap flanşı'],
     'შიდა საშურუპ' => ['internal thread', 'внутренняя резьба', 'iç dişli'],
     'გარე საშურუპ' => ['external thread', 'наружная резьба', 'dış dişli'],
     'ორი საშურუფით' => ['with two threads', 'с двумя резьбами', 'iki dişli'],
