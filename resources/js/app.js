@@ -21,17 +21,11 @@ const PREFIXED_LOCALES = ['en', 'ru', 'tr']
 const SUPPORTED_LOCALES = [DEFAULT_LOCALE, ...PREFIXED_LOCALES]
 const resolveLocale = (locale) => (SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE)
 
-// route().current() matches window.location against route patterns that have
-// no locale segment, so strip the /en|/ru|/tr prefix off the path Ziggy sees.
-// route() generation stays prefixed via the shared ziggy prop's `url`.
-const stripLocalePrefix = (pathname) => {
-    const seg = pathname.split('/')[1]
-    return PREFIXED_LOCALES.includes(seg) ? pathname.slice(seg.length + 1) || '/' : pathname
-}
-
+// Ziggy prefers config.location over window.location, and the ziggy prop's location
+// is the first page's URL, so read it live or route().current() goes stale after SPA visits.
 const ziggyLocation = typeof window !== 'undefined' ? {
     get host() { return window.location.host },
-    get pathname() { return stripLocalePrefix(window.location.pathname) },
+    get pathname() { return window.location.pathname },
     get search() { return window.location.search },
 } : undefined
 
@@ -143,8 +137,6 @@ createInertiaApp({
             port: null,
             ...(props.initialPage.props.ziggy || {}),
         };
-        // Client: swap in the prefix-stripping location so route().current() matches;
-        // SSR: keep the server-provided location since window is unavailable.
         const { location: _ziggyLoc, ...ziggyConfig } = ziggy;
         const ziggyForVue = typeof window !== 'undefined' ? { ...ziggyConfig, location: ziggyLocation } : ziggy;
 
