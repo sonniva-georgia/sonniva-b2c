@@ -42,7 +42,7 @@ class AdminItemController extends Controller
         SyncItemFromBcJob::dispatch($no);
 
         $message = $no
-            ? "Fetching item {$no} from Business Central. It should appear in the shop within a minute."
+            ? "Fetching item {$no} from Business Central. If it has arrived in the warehouse, it should appear in the shop within a minute."
             : 'Fetching new items from Business Central in the background. This can take a few minutes depending on how many are new.';
 
         return redirect()->back()->with('message', $message);

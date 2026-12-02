@@ -35,11 +35,21 @@ function makeNewItemsExistingItem(string $no, string $categoryCode): Item
 /**
  * @param  array<string, string>  $catalog  item no => category code
  * @param  array<int, string>  $failingDetailNos
+ * @param  array<int, string>  $notArrivedNos  items with no item ledger entries yet
  */
-function fakeBcCatalog(array $catalog, array &$failingDetailNos = []): void
+function fakeBcCatalog(array $catalog, array &$failingDetailNos = [], array &$notArrivedNos = []): void
 {
-    Http::fake(function (Request $request) use ($catalog, &$failingDetailNos) {
+    Http::fake(function (Request $request) use ($catalog, &$failingDetailNos, &$notArrivedNos) {
         $url = urldecode($request->url());
+
+        if (str_contains($url, 'Item_Ledger_Entries')) {
+            $entries = collect(array_keys($catalog))
+                ->reject(fn (string $no) => in_array($no, $notArrivedNos))
+                ->filter(fn (string $no) => str_contains($url, "Item_No eq '{$no}'"))
+                ->flatMap(fn (string $no) => [['Item_No' => $no], ['Item_No' => $no]]);
+
+            return Http::response(['value' => $entries->values()->all()]);
+        }
 
         if (str_contains($url, 'itemsDetailed')) {
             foreach ($failingDetailNos as $no) {
@@ -94,7 +104,54 @@ it('imports only the items missing locally and leaves existing ones untouched', 
     expect((float) $existing->fresh()->unit_price)->toBe(10.0);
 
     Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), "itemsDetailed('OLD1')"));
-    Http::assertSentCount(4);
+    Http::assertSentCount(5);
+});
+
+it('skips new items that have no item ledger entries yet', function () {
+    makeNewItemsCategory('LEAF');
+
+    $noFailures = [];
+    $notArrived = ['ONWAY1'];
+    fakeBcCatalog(['NEW1' => 'LEAF', 'ONWAY1' => 'LEAF'], $noFailures, $notArrived);
+
+    $this->artisan('items:sync')->assertSuccessful();
+
+    expect(Item::where('no', 'NEW1')->exists())->toBeTrue();
+    expect(Item::withTrashed()->where('no', 'ONWAY1')->exists())->toBeFalse();
+
+    Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), "itemsDetailed('ONWAY1')"));
+    Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), "no eq 'ONWAY1'"));
+});
+
+it('makes no item requests when none of the new items have arrived', function () {
+    makeNewItemsCategory('LEAF');
+
+    $noFailures = [];
+    $notArrived = ['ONWAY1', 'ONWAY2'];
+    fakeBcCatalog(['ONWAY1' => 'LEAF', 'ONWAY2' => 'LEAF'], $noFailures, $notArrived);
+
+    $this->artisan('items:sync')->assertSuccessful();
+
+    expect(Item::count())->toBe(0);
+    Http::assertSentCount(2);
+});
+
+it('imports an item on a later run once it has arrived', function () {
+    makeNewItemsCategory('LEAF');
+
+    $noFailures = [];
+    $notArrived = ['ONWAY1'];
+    fakeBcCatalog(['ONWAY1' => 'LEAF'], $noFailures, $notArrived);
+
+    $this->artisan('items:sync')->assertSuccessful();
+
+    expect(Item::where('no', 'ONWAY1')->exists())->toBeFalse();
+
+    $notArrived = [];
+
+    $this->artisan('items:sync')->assertSuccessful();
+
+    expect(Item::where('no', 'ONWAY1')->exists())->toBeTrue();
 });
 
 it('makes only the list request when nothing is new', function () {

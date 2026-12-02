@@ -17,6 +17,8 @@ class SyncItemsCommand extends Command
 
     private const string ITEMS_URL = 'Production/api/smart/sonniva/v1.0/companies(dc29e11b-78aa-ee11-be38-000d3ab8f033)/items';
 
+    private const string LEDGER_URL = "904668f4-6aa7-44ce-8285-5c27b33faeeb/Production/ODataV4/Company('SONNIVA')/Item_Ledger_Entries_Excel";
+
     protected $signature = 'items:sync
         {no? : Only fetch this specific Business Central item number}
         {--all : Refresh every item in the leaf categories instead of importing only the new ones}';
@@ -45,6 +47,14 @@ class SyncItemsCommand extends Command
                 $this->error("Item {$no} was not found in Business Central.");
 
                 return self::FAILURE;
+            }
+
+            $isNew = ! Item::where('no', $no)->exists();
+
+            if ($isNew && ! $this->findArrivedItemNos($token, $tokenFetchedAt, [$no])) {
+                $this->info("Item {$no} has no item ledger entries yet, so it hasn't arrived in the warehouse. Skipping.");
+
+                return self::SUCCESS;
             }
 
             $this->processItem($item, $token, $tokenFetchedAt);
@@ -94,7 +104,18 @@ class SyncItemsCommand extends Command
         $failed = 0;
 
         foreach (array_chunk($newItemNos, 30) as $chunk) {
-            foreach ($this->fetchItems($token, $tokenFetchedAt, $chunk) as $item) {
+            $arrivedNos = $this->findArrivedItemNos($token, $tokenFetchedAt, $chunk);
+            $notArrivedNos = array_diff($chunk, $arrivedNos);
+
+            if ($notArrivedNos) {
+                $this->info('  → Skipping items not yet in the warehouse: '.implode(', ', $notArrivedNos));
+            }
+
+            if (! $arrivedNos) {
+                continue;
+            }
+
+            foreach ($this->fetchItems($token, $tokenFetchedAt, $arrivedNos) as $item) {
                 try {
                     $this->processItem($item, $token, $tokenFetchedAt);
                 } catch (\Exception $e) {
@@ -125,6 +146,24 @@ class SyncItemsCommand extends Command
                 && $leafCodes->has(trim($item['itemCategoryCode'] ?? '')))
             ->pluck('no')
             ->all();
+    }
+
+    /**
+     * Items registered in BC but not yet received have no item ledger entries.
+     *
+     * @param  array<int, string>  $nos
+     * @return array<int, string>
+     */
+    private function findArrivedItemNos(string &$token, Carbon &$tokenFetchedAt, array $nos): array
+    {
+        $url = config('bc.api_base_url').self::LEDGER_URL.'?'.http_build_query([
+            '$select' => 'Item_No',
+            '$filter' => collect($nos)->map(fn (string $no) => "Item_No eq '{$no}'")->implode(' or '),
+        ], encoding_type: PHP_QUERY_RFC3986);
+
+        $ledgerNos = $this->fetchAllPages($token, $tokenFetchedAt, $url)->pluck('Item_No')->unique();
+
+        return array_values(array_filter($nos, fn (string $no) => $ledgerNos->contains($no)));
     }
 
     /**

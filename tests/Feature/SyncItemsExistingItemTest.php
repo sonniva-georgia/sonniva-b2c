@@ -4,6 +4,7 @@ use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\Item;
 use App\Services\BusinessCentralService;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -104,6 +105,7 @@ it('stores BC name and description translations into the locale columns', functi
             ],
         ]]]),
         '*itemsDetailed*' => Http::response(['itemUnitPrices' => []]),
+        '*Item_Ledger_Entries*' => Http::response(['value' => [['Item_No' => 'ITEM003']]]),
     ]);
 
     $this->artisan('items:sync', ['no' => 'ITEM003'])->assertSuccessful();
@@ -187,6 +189,7 @@ it('gives a new item a suffixed slug when a soft-deleted item already holds the 
             'itemAttributeValues' => [],
         ]]]),
         '*itemsDetailed*' => Http::response(['itemUnitPrices' => []]),
+        '*Item_Ledger_Entries*' => Http::response(['value' => [['Item_No' => 'ITEM004888-1']]]),
     ]);
 
     $this->artisan('items:sync', ['no' => 'ITEM004888-1'])->assertSuccessful();
@@ -194,4 +197,69 @@ it('gives a new item a suffixed slug when a soft-deleted item already holds the 
     expect(Item::where('no', 'ITEM004888-1')->firstOrFail()->slug)->toBe('same-name-item004888-1');
     expect($trashed->fresh()->slug)->toBe('same-name');
     expect($trashed->fresh()->trashed())->toBeTrue();
+});
+
+it('skips fetching a new item by number when it has not arrived in the warehouse yet', function () {
+    $category = makeSyncItemsCategory();
+
+    $this->mock(BusinessCentralService::class, function ($mock) {
+        $mock->shouldReceive('getAccessToken')->andReturn('fake-token');
+    });
+
+    Http::fake([
+        '*/items?*' => Http::response(['value' => [[
+            'no' => 'ONWAY1',
+            'itemCategoryCode' => $category->code,
+            'description' => 'On The Way',
+            'itemReview' => null,
+            'inventory' => 0,
+            'baseUOMDesc' => null,
+            'unitPrice' => 10,
+            'minQtyUnitPrice' => 0,
+            'itemAttributeValues' => [],
+        ]]]),
+        '*Item_Ledger_Entries*' => Http::response(['value' => []]),
+    ]);
+
+    $this->artisan('items:sync', ['no' => 'ONWAY1'])->assertSuccessful();
+
+    expect(Item::withTrashed()->where('no', 'ONWAY1')->exists())->toBeFalse();
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'itemsDetailed'));
+});
+
+it('refreshes an existing item by number without checking the item ledger', function () {
+    $category = makeSyncItemsCategory();
+
+    $item = Item::create([
+        'no' => 'ITEM005',
+        'category_code' => $category->code,
+        'name' => 'Name',
+        'slug' => 'name',
+        'inventory' => 1,
+        'unit_price' => 10,
+    ]);
+
+    $this->mock(BusinessCentralService::class, function ($mock) {
+        $mock->shouldReceive('getAccessToken')->andReturn('fake-token');
+    });
+
+    Http::fake([
+        '*/items?*' => Http::response(['value' => [[
+            'no' => 'ITEM005',
+            'itemCategoryCode' => $category->code,
+            'description' => 'Name',
+            'itemReview' => null,
+            'inventory' => 4,
+            'baseUOMDesc' => null,
+            'unitPrice' => 25,
+            'minQtyUnitPrice' => 0,
+            'itemAttributeValues' => [],
+        ]]]),
+        '*itemsDetailed*' => Http::response(['itemUnitPrices' => []]),
+    ]);
+
+    $this->artisan('items:sync', ['no' => 'ITEM005'])->assertSuccessful();
+
+    expect((float) $item->fresh()->unit_price)->toBe(25.0);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'Item_Ledger_Entries'));
 });
