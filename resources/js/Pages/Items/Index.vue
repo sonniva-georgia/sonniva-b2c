@@ -238,7 +238,20 @@ function removeChip(chip) {
             :current-slug="currentCategorySlug"
         />
 
-        <div class="max-w-screen-2xl max-sm:mx-3 py-6 flex gap-6 relative">
+        <div class="max-w-screen-2xl max-sm:mx-3 pt-4 flex justify-end">
+            <Select
+                v-model="sort"
+                :options="sortOptions"
+                optionLabel="label"
+                optionValue="value"
+                :placeholder="$t('catalog.sortBy')"
+                showClear
+                pt:root:class="w-56 !rounded-lg !border-gray-200"
+                pt:label:class="!text-sm !py-1.5"
+            />
+        </div>
+
+        <div class="max-w-screen-2xl max-sm:mx-3 pt-3 pb-6 flex gap-6 relative">
             <!-- SIDEBAR -->
             <div class="max-lg:bg-white shrink-0 w-72 max-lg:pt-3 lg:block lg:sticky top-16 sm:top-20 lg:top-32 fixed left-0 h-full space-y-5
                      max-h-[calc(100vh-80px)] lg:max-h-[690px]
@@ -402,18 +415,6 @@ function removeChip(chip) {
 
             <!-- MAIN CONTENT -->
             <div class="flex-1 min-w-0">
-                <div class="flex justify-end mb-3">
-                    <Select
-                        v-model="sort"
-                        :options="sortOptions"
-                        optionLabel="label"
-                        optionValue="value"
-                        :placeholder="$t('catalog.sortBy')"
-                        showClear
-                        pt:root:class="w-56 !rounded-lg !border-gray-200"
-                        pt:label:class="!text-sm !py-1.5"
-                    />
-                </div>
 
                 <ActiveFilterChips
                     :chips="activeChips"
