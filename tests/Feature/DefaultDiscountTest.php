@@ -1,0 +1,76 @@
+<?php
+
+use App\Models\Item;
+use App\Models\User;
+use Database\Seeders\DefaultDiscountSeeder;
+use Illuminate\Support\Str;
+
+function makeDiscountItem(array $attributes = []): Item
+{
+    return Item::create([
+        'no' => 'SKU-'.Str::random(6),
+        'name' => 'Item',
+        'slug' => 'item-'.Str::random(8),
+        'inventory' => 1,
+        'unit_price' => 100,
+        ...$attributes,
+    ]);
+}
+
+it('applies the default discount only to items without a discount or fake price', function () {
+    $plain = makeDiscountItem();
+    $zero = makeDiscountItem(['discount' => 0]);
+    $manual = makeDiscountItem(['discount' => 30]);
+    $fakePrice = makeDiscountItem(['fake_price' => 150]);
+
+    $this->seed(DefaultDiscountSeeder::class);
+
+    expect((float) $plain->fresh()->discount)->toBe(5.0)
+        ->and((float) $zero->fresh()->discount)->toBe(5.0)
+        ->and((float) $manual->fresh()->discount)->toBe(30.0)
+        ->and($fakePrice->fresh()->discount)->toBeNull()
+        ->and($fakePrice->fresh()->discounted_price)->toBeNull();
+});
+
+it('fills empty wholesale and VIP discounts with the default, independently of the retail discount', function () {
+    $plain = makeDiscountItem();
+    $manualRetail = makeDiscountItem(['discount' => 30, 'fake_price' => 150]);
+    $manualWholesale = makeDiscountItem(['wholesale_discount_percent' => 10, 'vip_discount_percent' => 0]);
+
+    $this->seed(DefaultDiscountSeeder::class);
+
+    expect((float) $plain->fresh()->wholesale_discount_percent)->toBe(5.0)
+        ->and((float) $plain->fresh()->vip_discount_percent)->toBe(5.0)
+        ->and((float) $manualRetail->fresh()->wholesale_discount_percent)->toBe(5.0)
+        ->and((float) $manualRetail->fresh()->vip_discount_percent)->toBe(5.0)
+        ->and((float) $manualWholesale->fresh()->wholesale_discount_percent)->toBe(10.0)
+        ->and((float) $manualWholesale->fresh()->vip_discount_percent)->toBe(5.0);
+});
+
+it('keeps default discount items off the sales and managed discounts pages', function () {
+    $default = makeDiscountItem(['discount' => 5]);
+    $manual = makeDiscountItem(['discount' => 20]);
+
+    $salesIds = collect($this->getJson(route('sales.index'))->assertOk()->json('items.data'))->pluck('id');
+
+    expect($salesIds->all())->toBe([$manual->id]);
+
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
+        ->get(route('admin.items.managed'))
+        ->assertInertia(fn ($page) => $page
+            ->has('items', 1)
+            ->where('items.0.id', $manual->id));
+
+    expect($default->fresh()->discounted_price)->toBe('95.00');
+});
+
+it('lets an admin replace the default discount instead of adding to it', function () {
+    $item = makeDiscountItem(['discount' => 5]);
+
+    $this->actingAs(User::factory()->create(['role' => 'admin']))
+        ->put(route('admin.items.update', $item), ['discount' => 20])
+        ->assertSessionHasNoErrors();
+
+    expect((float) $item->fresh()->discount)->toBe(20.0)
+        ->and($item->fresh()->discounted_price)->toBe('80.00');
+});

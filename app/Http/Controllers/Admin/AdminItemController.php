@@ -96,7 +96,7 @@ class AdminItemController extends Controller
 
     public function managed(): Response
     {
-        $items = Item::where('discount', '>', 0)
+        $items = Item::manuallyDiscounted()
             ->orderBy('name')
             ->select(self::LISTING_COLUMNS)
             ->withExists('liquidation as is_liquidation')

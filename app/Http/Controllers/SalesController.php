@@ -14,7 +14,7 @@ class SalesController extends Controller
     {
         $onlineOnly = $request->boolean('online');
 
-        $items = Item::where('discount', '>', 0)
+        $items = Item::manuallyDiscounted()
             ->where('inventory', '>', 0)
             ->when($onlineOnly, fn ($query) => $query->where('online_only_discount', true))
             ->orderByDesc('online_only_discount')

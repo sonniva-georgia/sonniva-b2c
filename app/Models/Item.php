@@ -18,6 +18,8 @@ class Item extends Model
 {
     use HasLocalizedAttributes, HasUuids, SoftDeletes;
 
+    public const float DEFAULT_DISCOUNT = 5;
+
     protected $guarded = ['id', 'created_at', 'updated_at'];
 
     protected $hidden = [
@@ -151,6 +153,11 @@ class Item extends Model
             ->orderByRaw("COALESCE({$price}, 0) <= 0")
             ->orderByRaw("{$price} {$direction}")
             ->orderBy('id');
+    }
+
+    public function scopeManuallyDiscounted(Builder $query): Builder
+    {
+        return $query->where('discount', '>', self::DEFAULT_DISCOUNT);
     }
 
     public function scopeSearch(Builder $query, string $q): Builder

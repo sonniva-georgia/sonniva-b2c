@@ -100,7 +100,12 @@ it('imports only the items missing locally and leaves existing ones untouched', 
     $this->artisan('items:sync')->assertSuccessful();
 
     expect(Item::whereIn('no', ['NEW1', 'NEW2'])->count())->toBe(2);
+    expect((float) Item::where('no', 'NEW1')->value('discount'))->toBe(Item::DEFAULT_DISCOUNT);
+    expect((float) Item::where('no', 'NEW1')->value('wholesale_discount_percent'))->toBe(Item::DEFAULT_DISCOUNT);
+    expect((float) Item::where('no', 'NEW1')->value('vip_discount_percent'))->toBe(Item::DEFAULT_DISCOUNT);
     expect($existing->fresh()->name)->toBe('Name OLD1');
+    expect($existing->fresh()->discount)->toBeNull();
+    expect($existing->fresh()->wholesale_discount_percent)->toBeNull();
     expect((float) $existing->fresh()->unit_price)->toBe(10.0);
 
     Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), "itemsDetailed('OLD1')"));
@@ -240,6 +245,7 @@ it('still refreshes existing items with --all', function () {
 
     expect((float) $existing->fresh()->unit_price)->toBe(99.0);
     expect($existing->fresh()->inventory)->toBe(5);
+    expect($existing->fresh()->discount)->toBeNull();
 });
 
 it('syncs weights only for live items without weights when using --missing', function () {
