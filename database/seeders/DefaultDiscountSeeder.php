@@ -12,7 +12,10 @@ class DefaultDiscountSeeder extends Seeder
         $retail = Item::withTrashed()
             ->where(fn ($query) => $query->whereNull('discount')->orWhere('discount', 0))
             ->where(fn ($query) => $query->whereNull('fake_price')->orWhere('fake_price', 0))
-            ->update(['discount' => Item::DEFAULT_DISCOUNT]);
+            ->update([
+                'discount' => Item::DEFAULT_DISCOUNT,
+                'online_only_discount' => true,
+            ]);
 
         $wholesale = $this->fillEmpty('wholesale_discount_percent');
         $vip = $this->fillEmpty('vip_discount_percent');

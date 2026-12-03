@@ -26,9 +26,12 @@ it('applies the default discount only to items without a discount or fake price'
     $this->seed(DefaultDiscountSeeder::class);
 
     expect((float) $plain->fresh()->discount)->toBe(5.0)
+        ->and($plain->fresh()->online_only_discount)->toBeTrue()
         ->and((float) $zero->fresh()->discount)->toBe(5.0)
         ->and((float) $manual->fresh()->discount)->toBe(30.0)
+        ->and($manual->fresh()->online_only_discount)->toBeFalse()
         ->and($fakePrice->fresh()->discount)->toBeNull()
+        ->and($fakePrice->fresh()->online_only_discount)->toBeFalse()
         ->and($fakePrice->fresh()->discounted_price)->toBeNull();
 });
 
