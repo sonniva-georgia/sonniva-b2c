@@ -98,7 +98,10 @@
     },
     "catalog": {
         "metaSuffix": "იხილეთ Sonniva-ს სრული კატალოგი",
-        "categories": "კატეგორიები"
+        "categories": "კატეგორიები",
+        "sortBy": "დალაგება",
+        "priceAsc": "ფასი ზრდადობით",
+        "priceDesc": "ფასი კლებადობით"
     },
     "checkout": {
         "cartEmptyDetail": "ყველა პროდუქტი ამოღებულია გადახდის გვერდიდან",

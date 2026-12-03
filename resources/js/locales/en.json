@@ -98,7 +98,10 @@
     },
     "catalog": {
         "metaSuffix": "See Sonniva's full catalogue",
-        "categories": "Categories"
+        "categories": "Categories",
+        "sortBy": "Sort by",
+        "priceAsc": "Price: low to high",
+        "priceDesc": "Price: high to low"
     },
     "checkout": {
         "cartEmptyDetail": "All products have been removed from the checkout page",

@@ -99,10 +99,14 @@ class ItemController extends Controller
             ->when($request->stock === 'in', fn ($q) => $q->where('inventory', '>', 0))
             ->when($request->stock === 'out', fn ($q) => $q->where('inventory', '<', 1))
             ->with('attributes:id,bc_attribute_id,name,value,item_id')
-            ->orderByRaw('sales_rank IS NULL')
-            ->orderBy('sales_rank')
-            ->orderByRaw('CASE WHEN inventory > 0 THEN 0 ELSE 1 END')
-            ->orderBy('id')
+            ->when(
+                in_array($request->sort, ['price_asc', 'price_desc'], true),
+                fn ($q) => $q->orderByPrice($request->sort === 'price_desc' ? 'desc' : 'asc'),
+                fn ($q) => $q->orderByRaw('sales_rank IS NULL')
+                    ->orderBy('sales_rank')
+                    ->orderByRaw('CASE WHEN inventory > 0 THEN 0 ELSE 1 END')
+                    ->orderBy('id'),
+            )
             ->paginate(24);
 
         // Build related categories for sidebar navigation

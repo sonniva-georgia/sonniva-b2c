@@ -133,6 +133,26 @@ class Item extends Model
         return number_format($base * (1 - $this->discount / 100), 2, '.', '');
     }
 
+    /**
+     * Orders by the price a buyer sees on the card: package items by their first
+     * tier, others by the discounted (or overridden) unit price. Unpriced items go last.
+     */
+    public function scopeOrderByPrice(Builder $query, string $direction): Builder
+    {
+        $direction = $direction === 'desc' ? 'desc' : 'asc';
+
+        $price = "CASE
+            WHEN unit_price = 0 THEN JSON_EXTRACT(prices, '$[0].price') * (1 - COALESCE(discount, 0) / 100.0)
+            WHEN discount > 0 THEN (CASE WHEN fake_price > 0 THEN fake_price ELSE COALESCE(unit_price_override, unit_price) END) * (1 - discount / 100.0)
+            ELSE COALESCE(unit_price_override, unit_price)
+        END";
+
+        return $query
+            ->orderByRaw("COALESCE({$price}, 0) <= 0")
+            ->orderByRaw("{$price} {$direction}")
+            ->orderBy('id');
+    }
+
     public function scopeSearch(Builder $query, string $q): Builder
     {
         return $query->whereAny([

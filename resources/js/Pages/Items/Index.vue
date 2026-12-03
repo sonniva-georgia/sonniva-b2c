@@ -47,6 +47,12 @@ const parsedFilters = (() => {
 const priceMin = ref(params.price_min ? Number(params.price_min) : null);
 const priceMax = ref(params.price_max ? Number(params.price_max) : null);
 
+const sortOptions = computed(() => [
+    { label: t('catalog.priceAsc'), value: 'price_asc' },
+    { label: t('catalog.priceDesc'), value: 'price_desc' },
+]);
+const sort = ref(['price_asc', 'price_desc'].includes(params.sort) ? params.sort : null);
+
 const stockFilter = ref(stockOptions.value.find(o => o.value === (params.stock ?? '')) ?? stockOptions.value[0]);
 
 const selected = ref(
@@ -70,6 +76,7 @@ const buildQuery = (attrVal) => {
         price_min: priceMin.value || undefined,
         price_max: priceMax.value || undefined,
         stock: stockFilter.value?.value || undefined,
+        sort: sort.value || undefined,
     };
 };
 
@@ -91,6 +98,12 @@ watch(selected, (val) => {
 watch([priceMin, priceMax, stockFilter], () => {
     loading.value = true;
     applyFilters(selected.value);
+});
+
+watch(sort, () => {
+    loading.value = true;
+    applyFilters(selected.value);
+    applyFilters.flush();
 });
 
 const resetFilters = () => {
@@ -389,6 +402,18 @@ function removeChip(chip) {
 
             <!-- MAIN CONTENT -->
             <div class="flex-1 min-w-0">
+                <div class="flex justify-end mb-3">
+                    <Select
+                        v-model="sort"
+                        :options="sortOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        :placeholder="$t('catalog.sortBy')"
+                        showClear
+                        pt:root:class="w-56 !rounded-lg !border-gray-200"
+                        pt:label:class="!text-sm !py-1.5"
+                    />
+                </div>
 
                 <ActiveFilterChips
                     :chips="activeChips"

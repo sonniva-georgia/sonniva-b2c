@@ -98,7 +98,10 @@
     },
     "catalog": {
         "metaSuffix": "Sonniva'nın tüm kataloğuna göz atın",
-        "categories": "Kategoriler"
+        "categories": "Kategoriler",
+        "sortBy": "Sırala",
+        "priceAsc": "Fiyat: düşükten yükseğe",
+        "priceDesc": "Fiyat: yüksekten düşüğe"
     },
     "checkout": {
         "cartEmptyDetail": "Tüm ürünler ödeme sayfasından kaldırıldı",

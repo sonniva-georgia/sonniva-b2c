@@ -98,7 +98,10 @@
     },
     "catalog": {
         "metaSuffix": "Смотрите полный каталог Sonniva",
-        "categories": "Категории"
+        "categories": "Категории",
+        "sortBy": "Сортировка",
+        "priceAsc": "Цена по возрастанию",
+        "priceDesc": "Цена по убыванию"
     },
     "checkout": {
         "cartEmptyDetail": "Все товары удалены со страницы оформления",
