@@ -35,6 +35,17 @@ it('applies the default discount only to items without a discount or fake price'
         ->and($fakePrice->fresh()->discounted_price)->toBeNull();
 });
 
+it('adds the online-only badge to items that already got the default discount on an earlier run', function () {
+    $seededEarlier = makeDiscountItem(['discount' => 5]);
+    $manual = makeDiscountItem(['discount' => 20]);
+
+    $this->seed(DefaultDiscountSeeder::class);
+
+    expect($seededEarlier->fresh()->online_only_discount)->toBeTrue()
+        ->and((float) $seededEarlier->fresh()->discount)->toBe(5.0)
+        ->and($manual->fresh()->online_only_discount)->toBeFalse();
+});
+
 it('fills empty wholesale and VIP discounts with the default, independently of the retail discount', function () {
     $plain = makeDiscountItem();
     $manualRetail = makeDiscountItem(['discount' => 30, 'fake_price' => 150]);
