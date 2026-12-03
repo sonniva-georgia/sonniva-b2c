@@ -178,7 +178,7 @@ class ItemController extends Controller
             ->where('id', '!=', $item->id)
             ->orderByRaw('CASE WHEN inventory > 0 THEN 0 ELSE 1 END')
             ->limit(10)
-            ->get(['id', 'name', ...Item::LOCALE_NAME_COLUMNS, 'slug', 'unit_price', 'unit_price_override', 'discount', 'fake_price', 'images', 'inventory']);
+            ->get(['id', 'name', ...Item::LOCALE_NAME_COLUMNS, 'slug', 'unit_price', 'unit_price_override', 'discount', 'online_only_discount', 'fake_price', 'images', 'inventory']);
 
         $attributes = $item->attributes->map(fn (Attribute $attr) => [
             'id' => $attr->id,
@@ -426,7 +426,7 @@ class ItemController extends Controller
 
         $items = Item::search($q)
             ->with('attributes:id,bc_attribute_id,name,value,item_id')
-            ->get(['id', 'no', 'name', ...Item::LOCALE_NAME_COLUMNS, 'slug', 'unit_price', 'unit_price_override', 'discount', 'fake_price', 'prices', 'weights', 'images', 'inventory']);
+            ->get(['id', 'no', 'name', ...Item::LOCALE_NAME_COLUMNS, 'slug', 'unit_price', 'unit_price_override', 'discount', 'online_only_discount', 'fake_price', 'prices', 'weights', 'images', 'inventory']);
 
         return response()->json($items);
     }

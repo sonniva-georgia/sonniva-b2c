@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import WishlistButton from '@/Shared/components/WishlistButton.vue'
 import ItemImageSwitcher from '@/Shared/components/ItemImageSwitcher.vue'
@@ -16,6 +16,8 @@ const props = defineProps({
 })
 
 const { displayPrice, displayUOM, hasDiscount, originalPrice } = usePricing(() => props.item)
+
+const isOnlineOnly = computed(() => hasDiscount.value && props.item.online_only_discount)
 
 const emit = defineEmits(['quick-view'])
 
@@ -43,12 +45,13 @@ const viewItemDetails = (item) => {
 
             <span
                 v-if="hasDiscount"
-                class="absolute top-2.5 right-2.5 z-10 text-[10px] font-bold px-2 py-1 rounded-full bg-red-500 text-white shadow-md"
-            >-{{ formatDiscount(item.discount) }}%</span>
+                class="absolute top-2.5 right-2.5 z-10 whitespace-nowrap text-[10px] font-bold px-2 py-1 rounded-full bg-red-500 text-white shadow-md"
+                :class="{ 'max-sm:hidden': isOnlineOnly }"
+            >-{{ formatDiscount(item.discount) }}%<template v-if="isOnlineOnly"> · {{ $t('common.onlineOnly') }}</template></span>
 
             <div
                 class="absolute right-2.5 flex flex-col gap-1.5 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 translate-x-2 group-hover:translate-x-0"
-                :class="hasDiscount ? 'top-11' : 'top-2.5'"
+                :class="isOnlineOnly ? 'top-2.5 sm:top-11' : hasDiscount ? 'top-11' : 'top-2.5'"
             >
 
                 <!--  Wishlist -->
@@ -85,7 +88,14 @@ const viewItemDetails = (item) => {
                 {{ item.name }}
             </span>
 
-            <div class="mt-auto pt-3 flex text-nowrap items-center justify-between gap-2">
+            <span
+                v-if="isOnlineOnly"
+                class="sm:hidden mt-auto self-start text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500 text-white"
+            >
+                -{{ formatDiscount(item.discount) }}% · {{ $t('common.onlineOnly') }}
+            </span>
+
+            <div class="pt-3 flex text-nowrap items-center justify-between gap-2" :class="isOnlineOnly ? 'max-sm:pt-1.5 sm:mt-auto' : 'mt-auto'">
                 <span>
                     <template v-if="displayPrice">
                         <div class="flex flex-col gap-1">

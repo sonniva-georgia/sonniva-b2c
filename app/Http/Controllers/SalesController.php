@@ -12,11 +12,16 @@ class SalesController extends Controller
 {
     public function index(Request $request): Response|JsonResponse
     {
+        $onlineOnly = $request->boolean('online');
+
         $items = Item::where('discount', '>', 0)
+            ->where('inventory', '>', 0)
+            ->when($onlineOnly, fn ($query) => $query->where('online_only_discount', true))
+            ->orderByDesc('online_only_discount')
             ->orderByDesc('discount')
-            ->orderByRaw('CASE WHEN inventory > 0 THEN 0 ELSE 1 END')
             ->orderBy('id')
-            ->paginate(24);
+            ->paginate(24)
+            ->withQueryString();
 
         if ($request->wantsJson()) {
             return response()->json(['items' => $items]);
@@ -24,6 +29,7 @@ class SalesController extends Controller
 
         return Inertia::render('Sales/Index', [
             'items' => Inertia::defer(fn () => $items),
+            'onlineOnly' => $onlineOnly,
         ]);
     }
 }

@@ -35,6 +35,7 @@ class Item extends Model
         'prices' => 'array',
         'weights' => 'array',
         'discount' => 'decimal:4',
+        'online_only_discount' => 'boolean',
         'wholesale_discount_percent' => 'decimal:4',
         'vip_discount_percent' => 'decimal:4',
         'bc_discount_percent' => 'decimal:4',

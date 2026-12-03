@@ -1,11 +1,21 @@
 <script setup>
-import { Deferred, Head } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Deferred, Head, Link } from '@inertiajs/vue3'
 import GridSkeletonLoader from '@/Shared/skeletonLoaders/GridSkeletonLoader.vue'
 import ItemsGrid from '@/Shared/components/ItemsGrid.vue'
 
-defineProps({
+const props = defineProps({
     items: Object,
+    onlineOnly: Boolean,
 })
+
+const { t } = useI18n()
+
+const filters = computed(() => [
+    { label: t('common.all'), params: {}, active: !props.onlineOnly },
+    { label: t('common.onlineOnly'), params: { online: 1 }, active: props.onlineOnly, icon: 'pi pi-globe' },
+])
 </script>
 
 <template>
@@ -14,7 +24,6 @@ defineProps({
     </Head>
 
     <div class="min-h-[calc(100vh-80px)] max-lg:mx-4">
-        <!-- Hero -->
         <div class="relative overflow-hidden rounded-2xl bg-linear-to-br from-brand-500 to-brand-600 mt-4 px-2 py-5 sm:py-10 text-center">
             <i class="pi pi-percentage absolute -right-6 -top-6 text-[9rem] text-white/10 rotate-12"></i>
             <i class="pi pi-tag absolute -left-4 -bottom-6 text-[7rem] text-white/10 -rotate-12"></i>
@@ -29,8 +38,23 @@ defineProps({
             </p>
         </div>
 
-        <!-- Items -->
         <div class="py-6">
+            <div class="flex flex-wrap items-center gap-2 mb-4">
+                <span class="text-sm font-semibold text-gray-700">{{ $t('sales.filterLabel') }}:</span>
+                <Link
+                    v-for="filter in filters"
+                    :key="filter.label"
+                    :href="route('sales.index', filter.params)"
+                    preserve-scroll
+                    class="inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors"
+                    :class="filter.active ? 'border-red-500 bg-red-500 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-red-500'"
+                    :aria-current="filter.active ? 'page' : undefined"
+                >
+                    <i v-if="filter.icon" :class="filter.icon" class="text-sm"></i>
+                    {{ filter.label }}
+                </Link>
+            </div>
+
             <Deferred data="items">
                 <template #default>
                     <ItemsGrid v-if="items.data?.length" :items="items" is-sale-page />
@@ -39,7 +63,7 @@ defineProps({
                         <div class="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-4">
                             <i class="pi pi-percentage text-3xl text-gray-300"></i>
                         </div>
-                        <h3 class="text-lg font-medium text-gray-500">{{ $t('sales.empty') }}</h3>
+                        <h3 class="text-lg font-medium text-gray-500">{{ onlineOnly ? $t('sales.emptyOnlineOnly') : $t('sales.empty') }}</h3>
                     </div>
                 </template>
                 <template #fallback>

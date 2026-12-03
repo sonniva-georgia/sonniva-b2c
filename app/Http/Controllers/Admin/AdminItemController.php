@@ -27,7 +27,7 @@ class AdminItemController extends Controller
 
     private const array LISTING_COLUMNS = [
         'id', 'no', 'name', 'slug', 'images', 'video_url', 'unit_price', 'unit_price_override',
-        'discount', 'wholesale_discount_percent', 'vip_discount_percent', 'bc_discount_percent', 'fake_price',
+        'discount', 'online_only_discount', 'wholesale_discount_percent', 'vip_discount_percent', 'bc_discount_percent', 'fake_price',
     ];
 
     public function index(): Response
@@ -139,6 +139,7 @@ class AdminItemController extends Controller
             'video_url' => ['nullable', 'url', 'regex:/^https?:\/\/youtu\.be\/[a-zA-Z0-9_-]{11}/'],
             'unit_price_override' => ['nullable', 'numeric', 'gt:'.$bcUnitPrice],
             'discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'online_only_discount' => ['boolean'],
             'discount_amount' => ['nullable', 'numeric', 'min:0', 'max:'.$prospectiveUnitPrice],
             'wholesale_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'vip_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -183,6 +184,7 @@ class AdminItemController extends Controller
             'video_url' => $request->input('video_url') ?: null,
             'unit_price_override' => $validated['unit_price_override'] ?? null,
             'discount' => $discount,
+            'online_only_discount' => $discount > 0 && $request->boolean('online_only_discount'),
             'wholesale_discount_percent' => $validated['wholesale_discount_percent'] ?? null,
             'vip_discount_percent' => $validated['vip_discount_percent'] ?? null,
             'bc_discount_percent' => $bcDiscountPercent,

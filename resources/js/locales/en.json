@@ -182,6 +182,7 @@
         "resetDeliveryCost": "Reset to calculated cost"
     },
     "common": {
+        "onlineOnly": "Online only",
         "search": "Search",
         "searchPlaceholder": "Search for what you need...",
         "searchShort": "What are you looking for?",
@@ -747,7 +748,9 @@
         "limitedTime": "Limited time",
         "heading": "Sale",
         "subheading": "Discover products at the best prices.",
-        "empty": "There are no discounted products at the moment"
+        "empty": "There are no discounted products at the moment",
+        "emptyOnlineOnly": "There are no online-only discounts at the moment",
+        "filterLabel": "Discounts"
     },
     "liquidation": {
         "title": "Clearance",

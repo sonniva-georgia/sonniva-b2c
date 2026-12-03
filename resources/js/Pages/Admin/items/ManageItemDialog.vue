@@ -16,6 +16,7 @@ const manageForm = useForm({
     video_url: '',
     unit_price_override: null,
     discount: null,
+    online_only_discount: false,
     discount_amount: null,
     wholesale_discount_percent: null,
     vip_discount_percent: null,
@@ -29,6 +30,7 @@ function open(item) {
     manageForm.video_url = item.video_url ?? ''
     manageForm.unit_price_override = item.unit_price_override ?? null
     manageForm.discount = item.discount ?? null
+    manageForm.online_only_discount = !!item.online_only_discount
     manageForm.wholesale_discount_percent = item.wholesale_discount_percent ?? null
     manageForm.vip_discount_percent = item.vip_discount_percent ?? null
     manageForm.bc_discount_percent = item.bc_discount_percent ?? null
@@ -44,6 +46,7 @@ function saveItem() {
             video_url: data.video_url.trim() || null,
             unit_price_override: data.unit_price_override || null,
             discount: data.discount || null,
+            online_only_discount: !!data.discount && data.online_only_discount,
             discount_amount: data.discount_amount || null,
             wholesale_discount_percent: data.wholesale_discount_percent || null,
             vip_discount_percent: data.vip_discount_percent || null,
@@ -137,6 +140,15 @@ function saveItem() {
                 />
                 <p v-if="manageForm.errors.discount" class="text-xs text-red-500 mt-1">{{ manageForm.errors.discount }}</p>
                 <p v-else class="text-xs text-gray-400 mt-1">Percentage off unit price (off the fake price instead, if one is set). Leave empty for no discount.</p>
+                <div class="flex items-center gap-2 mt-2">
+                    <Checkbox
+                        v-model="manageForm.online_only_discount"
+                        input-id="online_only_discount"
+                        binary
+                        :disabled="!manageForm.discount"
+                    />
+                    <label for="online_only_discount" class="text-sm text-gray-600">Online only discount</label>
+                </div>
             </div>
 
             <div>

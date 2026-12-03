@@ -182,6 +182,7 @@
         "resetDeliveryCost": "Hesaplanan ücrete dön"
     },
     "common": {
+        "onlineOnly": "Sadece online",
         "search": "Ara",
         "searchPlaceholder": "İhtiyacınız olanı arayın...",
         "searchShort": "Ne arıyorsunuz?",
@@ -747,7 +748,9 @@
         "limitedTime": "Sınırlı süre",
         "heading": "İndirimler",
         "subheading": "En iyi fiyatlarla ürünleri keşfedin.",
-        "empty": "Şu anda indirimli ürün yok"
+        "empty": "Şu anda indirimli ürün yok",
+        "emptyOnlineOnly": "Şu anda sadece online indirimli ürün yok",
+        "filterLabel": "İndirimler"
     },
     "liquidation": {
         "title": "Tasfiye Satışı",

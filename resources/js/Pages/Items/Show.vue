@@ -195,6 +195,13 @@ const ogImage = computed(() => {
                         <span v-else-if="item.base_uom_desc" class="text-sm text-gray-400">
                             / {{ item.base_uom_desc }}
                         </span>
+                        <span
+                            v-if="hasDiscount && item.online_only_discount"
+                            class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-900 text-white"
+                        >
+                            <i class="pi pi-globe text-xs"></i>
+                            {{ $t('common.onlineOnly') }}
+                        </span>
                     </div>
 
                     <div v-if="item.notice_title || item.notice_description" class="flex gap-3 -mt-4 mb-6 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3">

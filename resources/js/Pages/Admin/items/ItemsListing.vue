@@ -69,6 +69,13 @@ function imageUrl(item) {
         </span>
 
         <span
+            v-if="item.discount > 0 && item.online_only_discount"
+            class="text-xs px-2 py-0.5 rounded-full font-semibold shrink-0 bg-blue-100 text-blue-700"
+        >
+            Online only
+        </span>
+
+        <span
             class="text-xs px-2 py-0.5 rounded-full font-medium shrink-0"
             :class="item.video_url ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-400'"
         >
