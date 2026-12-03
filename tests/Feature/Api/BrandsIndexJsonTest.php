@@ -22,7 +22,7 @@ function brandedItem(string $brand): Item
 
 beforeEach(fn () => Cache::forget('brands_list'));
 
-it('returns brands as JSON for the mobile app, alphabetically with item counts', function () {
+it('returns distinct brands as JSON for the mobile app, alphabetically', function () {
     brandedItem('Makita');
     brandedItem('Bosch');
     brandedItem('Bosch');
@@ -30,8 +30,8 @@ it('returns brands as JSON for the mobile app, alphabetically with item counts',
     $this->getJson(route('api.brands.index'))
         ->assertOk()
         ->assertExactJson(['brands' => [
-            ['name' => 'Bosch', 'items_count' => 2],
-            ['name' => 'Makita', 'items_count' => 1],
+            ['name' => 'Bosch'],
+            ['name' => 'Makita'],
         ]]);
 });
 
@@ -43,6 +43,15 @@ it('ignores non-brand attributes', function () {
         ->assertOk()
         ->assertJsonCount(1, 'brands')
         ->assertJsonPath('brands.0.name', 'Bosch');
+});
+
+it('excludes hidden brands', function () {
+    brandedItem('Bosch');
+    brandedItem('BLUM');
+
+    $this->getJson(route('api.brands.index'))
+        ->assertOk()
+        ->assertExactJson(['brands' => [['name' => 'Bosch']]]);
 });
 
 it('returns an empty list when there are no brands', function () {

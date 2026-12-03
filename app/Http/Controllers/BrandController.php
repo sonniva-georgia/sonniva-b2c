@@ -14,14 +14,20 @@ class BrandController extends Controller
 {
     private const BRAND_ATTRIBUTE_NAME = 'ბრენდი';
 
+    private const HIDDEN_BRANDS = [
+        'ANTRACITE', 'BAUMANN', 'BLUM', 'CHAMELEON', 'DEPA', 'DUBELLL', 'E-TEC', 'ELIT',
+        'EMAKSPRIME', 'ERAPLAST', 'FINDER', 'HOROZ', 'KONZA', 'MEGA', 'OZCHELIK', 'POLFILL',
+        'POLIMAX', 'REFIX', 'SMART', 'SOGNARE', 'STAR', 'ZIRCON',
+    ];
+
     public function index(Request $request): Response|JsonResponse
     {
         $brands = Cache::remember('brands_list', now()->addHour(), fn () => Attribute::query()
             ->where('name', self::BRAND_ATTRIBUTE_NAME)
+            ->whereNotIn('value', self::HIDDEN_BRANDS)
             ->whereHas('item')
             ->select('value as name')
-            ->selectRaw('COUNT(*) as items_count')
-            ->groupBy('value')
+            ->distinct()
             ->orderBy('value')
             ->get()
             ->toArray());
