@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\BusinessCentralService;
+use App\Services\ItemPricingService;
 use Illuminate\Support\Collection;
 
 class OrderCalculatorService
@@ -108,13 +109,15 @@ class OrderCalculatorService
 
         foreach ($cartRows as $cartRow) {
             $qty = $cartRow->quantity;
-            [$unitPrice, $appliedDiscountPercent, $bcDiscountPercent] = $this->tierPrice($cartRow->item, $qty, $cartRow->selected_uom, $isVip, $canViewWholesales);
+            [$basePrice, $appliedDiscountPercent, $bcDiscountPercent] = $this->chargedBase($cartRow->item, $qty, $cartRow->selected_uom, $isVip, $canViewWholesales);
+            $unitPrice = ItemPricingService::discountedLineTotal($basePrice, 1, $appliedDiscountPercent);
+            $lineTotal = ItemPricingService::discountedLineTotal($basePrice, $qty, $appliedDiscountPercent);
             $serviceUnitPrice = $cartRow->with_service ? Service::setupPrice() : 0.0;
-            $rowTotal = ($unitPrice + $serviceUnitPrice) * $qty;
+            $rowTotal = $lineTotal + $serviceUnitPrice * $qty;
             $subtotal += $rowTotal;
 
-            $retailPrice = $this->retailPrice($cartRow->item, $cartRow->selected_uom);
-            $rowWholesaleDiscount = $retailPrice !== null ? ($retailPrice - $unitPrice) * $qty : 0;
+            $retailLineTotal = $this->retailLineTotal($cartRow->item, $cartRow->selected_uom, $qty);
+            $rowWholesaleDiscount = $retailLineTotal !== null ? $retailLineTotal - $lineTotal : 0;
             $wholesaleDiscount += $rowWholesaleDiscount;
 
             $unitWeightKg = $this->unitWeightKg($cartRow);
@@ -161,13 +164,15 @@ class OrderCalculatorService
     }
 
     /**
-     * Reference "retail" price used only to display wholesale/VIP savings - the price the
-     * customer would pay for the same item at the Retail tier, discount included.
+     * The same line priced at the Retail tier, discount included - used only to work out
+     * wholesale/VIP savings. Null when there's no Retail price to compare against.
      */
-    private function retailPrice(Item $item, ?string $uom): ?float
+    private function retailLineTotal(Item $item, ?string $uom, int $qty): ?float
     {
         if ($item->unit_price > 0) {
-            return (float) ($item->discounted_price ?? $item->unit_price);
+            [$price, $discountPercent] = $this->retailBase($item);
+
+            return ItemPricingService::discountedLineTotal($price, $qty, $discountPercent);
         }
 
         if (! $uom || empty($item->prices)) {
@@ -181,23 +186,23 @@ class OrderCalculatorService
             return null;
         }
 
-        [$price] = $this->discountedTierPrice($item, $retailTier);
+        [$price, $discountPercent] = $this->tierBase($item, $retailTier);
 
-        return $price;
+        return ItemPricingService::discountedLineTotal($price, $qty, $discountPercent);
     }
 
     /**
-     * Resolves the price actually charged for a quantity/UOM, the discount percent that produced
-     * it, and the (possibly different) percent to report to Business Central for that same line.
+     * Resolves the undiscounted price a quantity/UOM is charged at, the discount percent taken
+     * off it, and the (possibly different) percent to report to Business Central for that line.
      * Package items (unit_price = 0) are always priced from their matched UOM tier; normal items
      * use their own unit_price/discount unless a Wholesale/VIP tier applies.
      *
-     * @return array{0: float, 1: float, 2: float} unit price, discount percent applied, and the Business Central discount percent
+     * @return array{0: float, 1: float, 2: float} undiscounted price, discount percent, and the Business Central discount percent
      */
-    private function tierPrice(Item $item, int $qty, ?string $uom = null, bool $isVip = false, bool $canViewWholesales = true): array
+    private function chargedBase(Item $item, int $qty, ?string $uom = null, bool $isVip = false, bool $canViewWholesales = true): array
     {
         if (empty($item->prices)) {
-            return $this->discountedRetailPrice($item);
+            return $this->retailBase($item);
         }
 
         $isPackageItem = $item->unit_price == 0 && $uom;
@@ -213,7 +218,7 @@ class OrderCalculatorService
         // Normal items: a Retail tier (or no match) is a plain retail purchase - the item's own
         // unit_price/discount is authoritative, any Retail tier entry is not used as the price.
         if (! $isPackageItem && (! $matchedTier || ($matchedTier['priceGroup'] ?? null) === 'Retail')) {
-            return $this->discountedRetailPrice($item);
+            return $this->retailBase($item);
         }
 
         // Package items have no standalone price - nothing matched means nothing to sell at.
@@ -221,7 +226,7 @@ class OrderCalculatorService
             return [0.0, 0.0, 0.0];
         }
 
-        return $this->discountedTierPrice($item, $matchedTier);
+        return $this->tierBase($item, $matchedTier);
     }
 
     /**
@@ -233,15 +238,16 @@ class OrderCalculatorService
      * `fake_price`, `discount` is applied directly against `unit_price` - the same basis
      * Business Central prices from - so it's safe to report as-is if no override was set.
      *
-     * @return array{0: float, 1: float, 2: float} unit_price/discounted_price, the discount percent applied, and the Business Central discount percent
+     * @return array{0: float, 1: float, 2: float} the price the discount is taken off, the discount percent, and the Business Central discount percent
      */
-    private function discountedRetailPrice(Item $item): array
+    private function retailBase(Item $item): array
     {
-        $price = (float) ($item->discounted_price ?? $item->unit_price);
         $discountPercent = (float) ($item->discount ?? 0);
+        $hasFakePrice = (float) ($item->fake_price ?? 0) > 0;
+        $price = $discountPercent > 0 && $hasFakePrice ? (float) $item->fake_price : (float) $item->unit_price;
 
         $bcDiscountPercent = (float) ($item->bc_discount_percent ?? 0);
-        if ($bcDiscountPercent <= 0 && (float) ($item->fake_price ?? 0) <= 0) {
+        if ($bcDiscountPercent <= 0 && ! $hasFakePrice) {
             $bcDiscountPercent = $discountPercent;
         }
 
@@ -249,15 +255,15 @@ class OrderCalculatorService
     }
 
     /**
-     * Applies the discount matching a price tier's group: Retail uses the item's own discount,
+     * A price tier's price and the discount of its group: Retail uses the item's own discount,
      * Wholesale and VIP each use their own dedicated discount field instead. Every tier price
      * here (Retail-per-package, Wholesale, VIP) is sourced from Business Central to begin with,
      * so the same percent charged locally is also safe to report to Business Central as-is.
      *
      * @param  array{price: float|string, priceGroup?: string}  $tier
-     * @return array{0: float, 1: float, 2: float} the discounted tier price, the discount percent applied, and the Business Central discount percent
+     * @return array{0: float, 1: float, 2: float} the tier price, the discount percent, and the Business Central discount percent
      */
-    private function discountedTierPrice(Item $item, array $tier): array
+    private function tierBase(Item $item, array $tier): array
     {
         $discountPercent = match ($tier['priceGroup'] ?? 'Retail') {
             'Retail' => (float) ($item->discount ?? 0),
@@ -265,13 +271,7 @@ class OrderCalculatorService
             default => (float) ($item->wholesale_discount_percent ?? 0),
         };
 
-        $tierPrice = (float) $tier['price'];
-
-        if ($discountPercent <= 0) {
-            return [$tierPrice, 0.0, 0.0];
-        }
-
-        return [$tierPrice * (1 - $discountPercent / 100), $discountPercent, $discountPercent];
+        return [(float) $tier['price'], $discountPercent, $discountPercent];
     }
 
     /**

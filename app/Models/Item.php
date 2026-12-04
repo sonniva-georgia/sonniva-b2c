@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasLocalizedAttributes;
+use App\Services\ItemPricingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute as AttributeCast;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -132,7 +133,7 @@ class Item extends Model
             return null;
         }
 
-        return number_format($base * (1 - $this->discount / 100), 2, '.', '');
+        return number_format(ItemPricingService::discountedLineTotal($base, 1, (float) $this->discount), 2, '.', '');
     }
 
     /**
@@ -143,9 +144,11 @@ class Item extends Model
     {
         $direction = $direction === 'desc' ? 'desc' : 'asc';
 
+        $discountBase = '(CASE WHEN fake_price > 0 THEN fake_price ELSE COALESCE(unit_price_override, unit_price) END)';
+
         $price = "CASE
-            WHEN unit_price = 0 THEN JSON_EXTRACT(prices, '$[0].price') * (1 - COALESCE(discount, 0) / 100.0)
-            WHEN discount > 0 THEN (CASE WHEN fake_price > 0 THEN fake_price ELSE COALESCE(unit_price_override, unit_price) END) * (1 - discount / 100.0)
+            WHEN unit_price = 0 THEN JSON_EXTRACT(prices, '$[0].price') - ROUND(JSON_EXTRACT(prices, '$[0].price') * COALESCE(discount, 0) / 100.0, 2)
+            WHEN discount > 0 THEN {$discountBase} - ROUND({$discountBase} * discount / 100.0, 2)
             ELSE COALESCE(unit_price_override, unit_price)
         END";
 

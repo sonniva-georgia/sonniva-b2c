@@ -9,6 +9,7 @@ use App\Models\StockNotification;
 use App\Models\Translation;
 use App\Models\User;
 use App\Services\BusinessCentralService;
+use App\Services\ItemPricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\View;
@@ -277,7 +278,7 @@ class ItemController extends Controller
                     'priceGroup' => $priceGroup,
                     'custMinQuantity' => isset($price['custMinQuantity']) ? (float) $price['custMinQuantity'] : null,
                     'uom' => $price['UOM'] ?? null,
-                    'price' => $percent > 0 ? round($rawPrice * (1 - $percent / 100), 2) : $rawPrice,
+                    'price' => $percent > 0 ? ItemPricingService::discountedLineTotal($rawPrice, 1, $percent) : $rawPrice,
                     'rawPrice' => $rawPrice,
                 ];
             })

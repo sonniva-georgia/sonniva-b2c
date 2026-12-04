@@ -108,9 +108,9 @@ const ogImage = computed(() => {
                         <template #badge>
                             <span
                                 v-if="hasDiscount"
-                                class="absolute top-3 right-14 z-10 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full bg-red-500 text-white shadow-md"
+                                class="absolute top-3 right-14 z-10 whitespace-nowrap text-xs sm:text-sm font-bold px-3 py-1.5 rounded-full bg-red-500 text-white shadow-md"
                             >
-                                -{{ formatDiscount(item.discount) }}%
+                                -{{ formatDiscount(item.discount) }}%<template v-if="item.online_only_discount"> · {{ $t('common.onlineOnly') }}</template>
                             </span>
 
                             <ShareButton
@@ -197,10 +197,9 @@ const ogImage = computed(() => {
                         </span>
                         <span
                             v-if="hasDiscount && item.online_only_discount"
-                            class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-neutral-900 text-white"
+                            class="whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full bg-red-500 text-white"
                         >
-                            <i class="pi pi-globe text-xs"></i>
-                            {{ $t('common.onlineOnly') }}
+                            -{{ formatDiscount(item.discount) }}% · {{ $t('common.onlineOnly') }}
                         </span>
                     </div>
 

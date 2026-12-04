@@ -4,7 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3'
 import { useToast } from 'primevue/usetoast'
 import { useI18n } from 'vue-i18n'
 import { useCart } from '@/composables/useCart'
-import { calculateTierPrice, getOriginalPrice, packSize } from '@/composables/usePricing.js'
+import { calculateTierPrice, calculateLineTotal, getOriginalPrice, packSize } from '@/composables/usePricing.js'
 import PlacesAutocomplete from '@/Shared/components/PlacesAutocomplete.vue'
 import PrimeInputText from '@/Pages/PrimevueComponents/PrimeInputText.vue'
 import CustomerPicker from '@/Shared/components/CustomerPicker.vue'
@@ -53,7 +53,7 @@ const items = computed(() =>
                 qty,
                 unitPrice,
                 withService,
-                rowTotal: (unitPrice * qty) + serviceTotal,
+                rowTotal: calculateLineTotal(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value) + serviceTotal,
             }
         })
 )

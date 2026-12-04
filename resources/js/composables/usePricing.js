@@ -62,11 +62,18 @@ export function getOriginalPrice(item) {
     return null
 }
 
-// Applies the discount matching a price tier's group: Retail uses the item's own `discount`,
-// Wholesale and VIP each use their own dedicated discount field instead. Package items are
-// always priced this way (they have no standalone unit_price); normal items only reach here
-// once a genuine Wholesale/VIP tier is matched.
-export function discountedTierPrice(item, tier) {
+// Business Central's line math: the discount is rounded once for the whole line, then
+// subtracted (9.30 at 5% → 9.30 − 0.47 = 8.83). Worked in tetri so a half always rounds up.
+// Mirrors ItemPricingService::discountedLineTotal (PHP).
+export function discountedLineTotal(price, qty, percent) {
+    const lineTetri = Math.round(Number(price) * qty * 100)
+    const discountTetri = Math.round(lineTetri * Math.round((Number(percent) || 0) * 10000) / 1000000)
+    return (lineTetri - discountTetri) / 100
+}
+
+// A tier's price and the discount of its price group: Retail uses the item's own `discount`,
+// Wholesale and VIP each use their own dedicated discount field instead.
+function tierBase(item, tier) {
     const priceGroup = tier.priceGroup ?? 'Retail'
     const percent = Number(
         priceGroup === 'Retail' ? item?.discount
@@ -74,8 +81,22 @@ export function discountedTierPrice(item, tier) {
                 : item?.wholesale_discount_percent
     ) || 0
 
-    const price = Number(tier.price)
-    return percent > 0 ? price * (1 - percent / 100) : price
+    return { price: Number(tier.price), percent }
+}
+
+// The price the retail discount is taken off (fake_price when both are set) and that percent.
+function retailBase(item) {
+    const percent = Number(item?.discount) || 0
+    const price = percent > 0 && hasFakePrice(item) ? Number(item.fake_price) : Number(item?.unit_price ?? 0)
+    return { price, percent }
+}
+
+// Per-piece price of a tier with its group's discount applied. Package items are always priced
+// this way (they have no standalone unit_price); normal items only reach here once a genuine
+// Wholesale/VIP tier is matched.
+export function discountedTierPrice(item, tier) {
+    const { price, percent } = tierBase(item, tier)
+    return percent > 0 ? discountedLineTotal(price, 1, percent) : price
 }
 
 // Highest-custMinQuantity tier the given qty still qualifies for, optionally scoped to a UOM.
@@ -86,12 +107,11 @@ function matchTier(prices, qty, uom = null) {
         .find(p => qty >= p.custMinQuantity)
 }
 
-// Resolves the price actually charged for a quantity/UOM. Package items (unit_price = 0) are
-// always priced from their matched UOM tier; normal items use their own unit_price/discount
-// unless a Wholesale/VIP tier is matched.
-export function calculateTierPrice(item, qty, selectedUOM = null, isVip = false, canViewWholesales = true) {
-    if (!item) return 0
-    if (!item.prices?.length) return effectiveUnitPrice(item)
+// The undiscounted price and discount percent a quantity/UOM is charged at. Package items
+// (unit_price = 0) are always priced from their matched UOM tier; normal items use their own
+// unit_price/discount unless a Wholesale/VIP tier is matched.
+function chargedBase(item, qty, selectedUOM, isVip, canViewWholesales) {
+    if (!item.prices?.length) return retailBase(item)
 
     const isPackageItem = item.unit_price == 0 && selectedUOM
 
@@ -101,12 +121,25 @@ export function calculateTierPrice(item, qty, selectedUOM = null, isVip = false,
 
     // Normal items: a Retail tier (or no match) is a plain retail purchase - the item's own
     // unit_price/discount is authoritative, any Retail tier entry is not used as the price.
-    if (!isPackageItem && (!tier || tier.priceGroup === 'Retail')) return effectiveUnitPrice(item)
+    if (!isPackageItem && (!tier || tier.priceGroup === 'Retail')) return retailBase(item)
 
     // Package items have no standalone price - nothing matched means nothing to sell at.
-    if (!tier) return 0
+    return tier ? tierBase(item, tier) : null
+}
 
-    return discountedTierPrice(item, tier)
+// Per-piece price actually charged for a quantity/UOM.
+export function calculateTierPrice(item, qty, selectedUOM = null, isVip = false, canViewWholesales = true) {
+    if (!item) return 0
+    const base = chargedBase(item, qty, selectedUOM, isVip, canViewWholesales)
+    if (!base) return 0
+    return base.percent > 0 ? discountedLineTotal(base.price, 1, base.percent) : base.price
+}
+
+// The whole line's charge - not calculateTierPrice × qty, since the discount is rounded per line.
+export function calculateLineTotal(item, qty, selectedUOM = null, isVip = false, canViewWholesales = true) {
+    if (!item) return 0
+    const base = chargedBase(item, qty, selectedUOM, isVip, canViewWholesales)
+    return base ? discountedLineTotal(base.price, qty, base.percent) : 0
 }
 
 // Which discount is actually active for a quantity/UOM right now: 'retail', 'wholesale', 'vip',
@@ -141,6 +174,19 @@ export function getRetailPrice(item, selectedUOM = null) {
     if (!selectedUOM || !item.prices?.length) return null
     const retailTier = item.prices.find(p => p.UOM === selectedUOM && (p.priceGroup ?? 'Retail') === 'Retail')
     return retailTier ? discountedTierPrice(item, retailTier) : null
+}
+
+// The same line priced at the Retail tier, discount included - for wholesale/VIP savings.
+export function getRetailLineTotal(item, qty, selectedUOM = null) {
+    if (item.unit_price > 0) {
+        const { price, percent } = retailBase(item)
+        return discountedLineTotal(price, qty, percent)
+    }
+    if (!selectedUOM || !item.prices?.length) return null
+    const retailTier = item.prices.find(p => p.UOM === selectedUOM && (p.priceGroup ?? 'Retail') === 'Retail')
+    if (!retailTier) return null
+    const { price, percent } = tierBase(item, retailTier)
+    return discountedLineTotal(price, qty, percent)
 }
 
 export function getDisplayPrice(item) {

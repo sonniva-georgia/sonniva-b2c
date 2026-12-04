@@ -9,7 +9,7 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
-import { calculateTierPrice, getOriginalPrice, getRetailPrice, activeDiscountType, maxQuantity } from '@/composables/usePricing.js'
+import { calculateTierPrice, calculateLineTotal, getOriginalPrice, getRetailPrice, getRetailLineTotal, activeDiscountType, maxQuantity } from '@/composables/usePricing.js'
 import { formatDiscount } from '@/utils/numberFormat.js'
 
 const { t } = useI18n()
@@ -202,7 +202,7 @@ const subtotal = computed(() =>
     selectedItems.value.reduce((sum, c) => {
         const qty = getQuantity(c.item_id, c.selected_uom)
         const serviceTotal = hasService(c.item_id, c.selected_uom) ? c.item.setup_service_price * qty : 0
-        return sum + (calculateTierPrice(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value) * qty) + serviceTotal
+        return sum + calculateLineTotal(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value) + serviceTotal
     }, 0)
 )
 
@@ -210,7 +210,7 @@ const totalSavings = computed(() =>
     selectedItems.value.reduce((sum, c) => {
         const qty = getQuantity(c.item_id, c.selected_uom)
         const originalTotal = c.item.unit_price * qty
-        const tieredTotal = calculateTierPrice(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value) * qty
+        const tieredTotal = calculateLineTotal(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value)
         return sum + Math.max(0, originalTotal - tieredTotal)
     }, 0)
 )
@@ -407,7 +407,7 @@ function goToCheckout() {
 
                                     <!-- Row total -->
                                     <span class="text-sm text-gray-400">
-                                        {{ $t('cart.rowTotal') }} <span class="font-semibold text-gray-700">{{ formatted(calculateTierPrice(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom, isVip, canViewWholesales) * getQuantity(cartItem.item_id, cartItem.selected_uom) + (hasService(cartItem.item_id, cartItem.selected_uom) ? cartItem.item.setup_service_price * getQuantity(cartItem.item_id, cartItem.selected_uom) : 0)) }} ₾</span>
+                                        {{ $t('cart.rowTotal') }} <span class="font-semibold text-gray-700">{{ formatted(calculateLineTotal(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom, isVip, canViewWholesales) + (hasService(cartItem.item_id, cartItem.selected_uom) ? cartItem.item.setup_service_price * getQuantity(cartItem.item_id, cartItem.selected_uom) : 0)) }} ₾</span>
                                     </span>
 
                                     <!-- Savings badge -->
@@ -419,10 +419,10 @@ function goToCheckout() {
                                     >
                                         <i class="pi pi-tag text-xs mr-1"></i>
                                         <template v-if="isVipPriceActive(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom)">
-                                            {{ $t('cart.vipSavings') }} {{ formatted((getRetailPrice(cartItem.item, cartItem.selected_uom) - calculateTierPrice(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom, isVip, canViewWholesales)) * getQuantity(cartItem.item_id, cartItem.selected_uom)) }} ₾
+                                            {{ $t('cart.vipSavings') }} {{ formatted(getRetailLineTotal(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom) - calculateLineTotal(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom, isVip, canViewWholesales)) }} ₾
                                         </template>
                                         <template v-else>
-                                            {{ $t('cart.savings') }} {{ formatted((getRetailPrice(cartItem.item, cartItem.selected_uom) - calculateTierPrice(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom, isVip, canViewWholesales)) * getQuantity(cartItem.item_id, cartItem.selected_uom)) }} ₾
+                                            {{ $t('cart.savings') }} {{ formatted(getRetailLineTotal(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom) - calculateLineTotal(cartItem.item, getQuantity(cartItem.item_id, cartItem.selected_uom), cartItem.selected_uom, isVip, canViewWholesales)) }} ₾
                                         </template>
                                     </span>
 

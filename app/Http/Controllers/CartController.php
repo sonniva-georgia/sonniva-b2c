@@ -52,6 +52,7 @@ class CartController extends Controller
                     'item' => $cart->item,
                     'pricing' => [
                         'unit_price' => ItemPricingService::tierPrice($cart->item, $cart->quantity, $cart->selected_uom, $isVip, $canViewWholesales),
+                        'line_total' => ItemPricingService::lineTotal($cart->item, $cart->quantity, $cart->selected_uom, $isVip, $canViewWholesales),
                         'original_price' => ItemPricingService::originalPrice($cart->item),
                         'retail_price' => ItemPricingService::retailPrice($cart->item, $cart->selected_uom),
                         'discount_type' => ItemPricingService::activeDiscountType($cart->item, $cart->quantity, $cart->selected_uom, $isVip, $canViewWholesales),

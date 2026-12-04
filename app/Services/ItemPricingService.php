@@ -18,6 +18,19 @@ use App\Models\Item;
 class ItemPricingService
 {
     /**
+     * Business Central's line math: the discount is rounded once for the whole line, then
+     * subtracted (9.30 at 5% → 9.30 − 0.47 = 8.83). Worked in tetri so a half always rounds up.
+     * Mirrors `discountedLineTotal()`.
+     */
+    public static function discountedLineTotal(float $price, int $quantity, float $percent): float
+    {
+        $lineTetri = (int) round($price * $quantity * 100);
+        $discountTetri = (int) round($lineTetri * (int) round($percent * 10000) / 1_000_000);
+
+        return ($lineTetri - $discountTetri) / 100;
+    }
+
+    /**
      * Visible price tiers — Wholesale/VIP are never shown to a non-VIP
      * viewer. Mirrors `visiblePrices()`.
      *
@@ -128,17 +141,40 @@ class ItemPricingService
      */
     private static function discountedTierPrice(Item $item, array $tier): float
     {
-        $priceGroup = $tier['priceGroup'] ?? 'Retail';
+        [$price, $percent] = self::tierBase($item, $tier);
 
-        $percent = (float) match ($priceGroup) {
+        return $percent > 0 ? self::discountedLineTotal($price, 1, $percent) : $price;
+    }
+
+    /**
+     * A tier's price and the discount percent of its price group. Mirrors `tierBase()`.
+     *
+     * @param  array<string, mixed>  $tier
+     * @return array{0: float, 1: float}
+     */
+    private static function tierBase(Item $item, array $tier): array
+    {
+        $percent = (float) match ($tier['priceGroup'] ?? 'Retail') {
             'Retail' => $item->discount,
             'VIP' => $item->vip_discount_percent,
             default => $item->wholesale_discount_percent,
         };
 
-        $price = (float) $tier['price'];
+        return [(float) $tier['price'], $percent];
+    }
 
-        return $percent > 0 ? $price * (1 - $percent / 100) : $price;
+    /**
+     * The price the retail discount is taken off (fake_price when both are set) and that
+     * discount percent. Mirrors `retailBase()`.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private static function retailBase(Item $item): array
+    {
+        $percent = (float) $item->discount;
+        $price = $percent > 0 && self::hasFakePrice($item) ? (float) $item->fake_price : (float) $item->unit_price;
+
+        return [$price, $percent];
     }
 
     /**
@@ -157,13 +193,43 @@ class ItemPricingService
     }
 
     /**
-     * The price actually charged for a quantity/UOM. Mirrors
+     * The price actually charged per piece for a quantity/UOM. Mirrors
      * `calculateTierPrice()`.
      */
     public static function tierPrice(Item $item, int $qty, ?string $selectedUom = null, bool $isVip = false, bool $canViewWholesales = true): float
     {
+        $base = self::chargedBase($item, $qty, $selectedUom, $isVip, $canViewWholesales);
+
+        if ($base === null) {
+            return 0.0;
+        }
+
+        [$price, $percent] = $base;
+
+        return $percent > 0 ? self::discountedLineTotal($price, 1, $percent) : $price;
+    }
+
+    /**
+     * The whole line's charge, rounded the way Business Central rounds it.
+     * Mirrors `calculateLineTotal()`.
+     */
+    public static function lineTotal(Item $item, int $qty, ?string $selectedUom = null, bool $isVip = false, bool $canViewWholesales = true): float
+    {
+        $base = self::chargedBase($item, $qty, $selectedUom, $isVip, $canViewWholesales);
+
+        return $base === null ? 0.0 : self::discountedLineTotal($base[0], $qty, $base[1]);
+    }
+
+    /**
+     * The undiscounted price and discount percent a quantity/UOM is charged at,
+     * or null when a package item has no matching tier. Mirrors `chargedBase()`.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    private static function chargedBase(Item $item, int $qty, ?string $selectedUom, bool $isVip, bool $canViewWholesales): ?array
+    {
         if (empty($item->prices)) {
-            return self::effectiveUnitPrice($item);
+            return self::retailBase($item);
         }
 
         $isPackage = self::isUomSelectedPackage($item, $selectedUom);
@@ -173,14 +239,10 @@ class ItemPricingService
         $tier = self::matchTier($prices, $qty, $isPackage ? $selectedUom : null);
 
         if (! $isPackage && ($tier === null || ($tier['priceGroup'] ?? 'Retail') === 'Retail')) {
-            return self::effectiveUnitPrice($item);
+            return self::retailBase($item);
         }
 
-        if ($tier === null) {
-            return 0.0;
-        }
-
-        return self::discountedTierPrice($item, $tier);
+        return $tier === null ? null : self::tierBase($item, $tier);
     }
 
     /**
