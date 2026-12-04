@@ -14,6 +14,11 @@ class OrderCalculatorService
 {
     const FREE_DELIVERY_THRESHOLD = 500;
 
+    /** Tbilisi Zone I (40 ₾) and Zone II (50 ₾) get free delivery from a lower order total. */
+    const NEAR_ZONE_FREE_DELIVERY_THRESHOLD = 300;
+
+    const NEAR_ZONE_RATES = [40, 50];
+
     /**
      * Items that must always use the flat Tbilisi zone rate (40/50/60) for Tbilisi
      * delivery, never the weight-based tariff - regardless of cart weight. This is on
@@ -342,7 +347,7 @@ class OrderCalculatorService
             return 0;
         }
 
-        if ($priceType === 'tbilisi' && $subtotal >= self::FREE_DELIVERY_THRESHOLD) {
+        if ($priceType === 'tbilisi' && $subtotal >= $this->freeDeliveryThreshold($city)) {
             return 0;
         }
 
@@ -359,6 +364,15 @@ class OrderCalculatorService
         }
 
         return $this->weightBasedRate($weightKg, $priceType);
+    }
+
+    private function freeDeliveryThreshold(?string $city): int
+    {
+        $zoneRate = self::TBILISI_ZONE_RATES[$city] ?? null;
+
+        return in_array($zoneRate, self::NEAR_ZONE_RATES, true)
+            ? self::NEAR_ZONE_FREE_DELIVERY_THRESHOLD
+            : self::FREE_DELIVERY_THRESHOLD;
     }
 
     private function weightBasedRate(float $weightKg, string $priceType): float

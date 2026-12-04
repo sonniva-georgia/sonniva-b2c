@@ -241,6 +241,14 @@ watch(
 )
 
 const TBILISI_FREE_THRESHOLD = 500
+// Zone I (40 ₾) and Zone II (50 ₾) get free delivery from a lower order total.
+// Mirror of OrderCalculatorService::freeDeliveryThreshold().
+const NEAR_ZONE_FREE_THRESHOLD = 300
+const NEAR_ZONE_RATES = [40, 50]
+
+function freeDeliveryThreshold(zonePrice) {
+    return NEAR_ZONE_RATES.includes(zonePrice) ? NEAR_ZONE_FREE_THRESHOLD : TBILISI_FREE_THRESHOLD
+}
 
 const tbilisiZoneOptions = computed(() => [
     {
@@ -359,7 +367,13 @@ const hasTbilisiZoneOnlyItem = computed(() =>
     items.value.some(c => usesTbilisiZoneRate(c.item))
 )
 
-const qualifiesForFreeDelivery = computed(() => subtotal.value + cuttingTotal.value >= TBILISI_FREE_THRESHOLD)
+function isFreeInZone(zonePrice) {
+    return subtotal.value + cuttingTotal.value >= freeDeliveryThreshold(zonePrice)
+}
+
+const qualifiesForFreeDelivery = computed(() =>
+    !!selectedTbilisiZone.value && isFreeInZone(selectedTbilisiZone.value.price)
+)
 
 const calculatedDeliveryCost = computed(() => {
     const key = selectedDelivery.value?.key
@@ -840,13 +854,13 @@ function initiatePayment() {
                                 <template #optiongroup="{ option }">
                                     <div class="flex items-center justify-between py-1">
                                         <span class="font-semibold text-gray-800 text-sm">{{ option.label }}</span>
-                                        <span v-if="qualifiesForFreeDelivery" class="text-xs text-emerald-600 font-medium">{{ $t('checkout.free') }}</span>
+                                        <span v-if="isFreeInZone(option.price)" class="text-xs text-emerald-600 font-medium">{{ $t('checkout.free') }}</span>
                                     </div>
                                 </template>
                             </Select>
                             <p v-if="qualifiesForFreeDelivery" class="mt-1.5 text-xs text-emerald-600 flex items-center gap-1">
                                 <i class="pi pi-check-circle text-sm"></i>
-                                {{ $t('checkout.orderOver500FreeTbilisi') }}
+                                {{ $t('checkout.orderOverFreeTbilisi', { amount: freeDeliveryThreshold(selectedTbilisiZone.price) }) }}
                             </p>
                             <p v-if="errors.tbilisiZone" class="mt-1.5 text-sm text-red-500 flex items-center gap-1.5">
                                 <i class="pi pi-exclamation-circle shrink-0"></i>

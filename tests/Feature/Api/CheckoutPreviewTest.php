@@ -140,6 +140,19 @@ it('bills Tbilisi delivery by zone rate when the length attribute exceeds 2 m', 
     'cm then inch' => ['სიგრძე:', '40 სმ, 16"', 11.9],
 ]);
 
+it('gives Zones I and II free Tbilisi delivery from 300 and other zones from 500', function (float $price, string $city, int|float $expected) {
+    $item = checkoutPreviewTestItem(['unit_price' => $price, 'weights' => [['uom' => 'PCS', 'weight' => 10]]]);
+
+    expect(previewTbilisiDeliveryCost($item, $city))->toBe($expected);
+})->with([
+    'zone I at 300' => [300, 'გლდანი', 0],
+    'zone II at 300' => [300, 'დიდუბე', 0],
+    'zone I just under 300' => [299.99, 'გლდანი', 11.9],
+    'zone III at 300' => [300, 'ვაკე', 11.9],
+    'zone IV at 499.99' => [499.99, 'ლისი', 11.9],
+    'zone III at 500' => [500, 'ვაკე', 0],
+]);
+
 it('keeps long rope-like items on the weight-based Tbilisi tariff', function () {
     $item = checkoutPreviewTestItem(['category_code' => '1912-02', 'weights' => [['uom' => 'PCS', 'weight' => 10]]]);
     Attribute::create(['item_id' => $item->id, 'bc_attribute_id' => 1, 'name' => 'სიგრძე', 'value' => '50მ']);
