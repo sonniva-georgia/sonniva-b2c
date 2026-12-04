@@ -140,6 +140,13 @@ it('bills Tbilisi delivery by zone rate when the length attribute exceeds 2 m', 
     'cm then inch' => ['სიგრძე:', '40 სმ, 16"', 11.9],
 ]);
 
+it('keeps long rope-like items on the weight-based Tbilisi tariff', function () {
+    $item = checkoutPreviewTestItem(['category_code' => '1912-02', 'weights' => [['uom' => 'PCS', 'weight' => 10]]]);
+    Attribute::create(['item_id' => $item->id, 'bc_attribute_id' => 1, 'name' => 'სიგრძე', 'value' => '50მ']);
+
+    expect(previewTbilisiDeliveryCost($item))->toBe(11.9);
+});
+
 it('leaves regions delivery on the weight-based tariff for a zone-only item', function () {
     $user = User::factory()->create();
     $item = checkoutPreviewTestItem(['no' => 'ALU00865-011', 'weights' => [['uom' => 'PCS', 'weight' => 10]]]);

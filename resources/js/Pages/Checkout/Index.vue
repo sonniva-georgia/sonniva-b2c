@@ -126,6 +126,8 @@ function calcDeliveryPrice(weightKg, type) {
 const TBILISI_ZONE_ONLY_ITEM_NOS = ['ALU00865-010', 'ALU00865-011', 'ALU00865-012']
 const TBILISI_ZONE_ONLY_CATEGORY_CODES = ['1419']
 const TBILISI_ZONE_ONLY_LENGTH_M = 2
+// Long but flexible items (e.g. rope) that OnWay can still carry - the length rule skips them.
+const LENGTH_RULE_EXEMPT_CATEGORY_CODES = ['1912-02']
 
 // Pulls a length in meters out of free-form BC attribute values such as
 // "6მ", "1500 მმ", "290 სმ", "3,66 მ", "მ 6", "100mm". Returns null when
@@ -155,6 +157,7 @@ function lengthAttributeMeters(item) {
 function usesTbilisiZoneRate(item) {
     if (TBILISI_ZONE_ONLY_ITEM_NOS.includes(item.no)) return true
     if (TBILISI_ZONE_ONLY_CATEGORY_CODES.includes(item.category_code)) return true
+    if (LENGTH_RULE_EXEMPT_CATEGORY_CODES.includes(item.category_code)) return false
     const meters = lengthAttributeMeters(item)
     return meters != null && meters > TBILISI_ZONE_ONLY_LENGTH_M
 }

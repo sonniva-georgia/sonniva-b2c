@@ -29,6 +29,13 @@ class OrderCalculatorService
 
     const TBILISI_ZONE_ONLY_LENGTH_METERS = 2;
 
+    /**
+     * Long but flexible items (e.g. rope) that OnWay can still carry - the length rule skips them.
+     *
+     * @var list<string>
+     */
+    const LENGTH_RULE_EXEMPT_CATEGORY_CODES = ['1912-02'];
+
     const TBILISI_ZONE_RATES = [
         'გლდანი' => 40, 'გლდანულა' => 40, 'სოფელი გლდანი' => 40, 'ზაჰესი' => 40, 'ავჭალა' => 40,
         'თემქა' => 40, 'მუხიანი' => 40, 'დიღომი' => 40, 'დიღმის მასივი' => 40, 'დიდი დიღომი' => 40, 'სოფელი დიღომი' => 40,
@@ -284,6 +291,10 @@ class OrderCalculatorService
         if (in_array($item->no, self::TBILISI_ZONE_ONLY_ITEM_NOS, true)
             || in_array($item->category_code, self::TBILISI_ZONE_ONLY_CATEGORY_CODES, true)) {
             return true;
+        }
+
+        if (in_array($item->category_code, self::LENGTH_RULE_EXEMPT_CATEGORY_CODES, true)) {
+            return false;
         }
 
         $lengthMeters = $this->lengthAttributeMeters($item);
