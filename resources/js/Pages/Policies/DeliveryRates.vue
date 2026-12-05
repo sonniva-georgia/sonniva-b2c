@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n'
 const { t, tm, rt, locale } = useI18n()
 
 const TBILISI_FREE_THRESHOLD = 500
-const NEAR_ZONE_FREE_THRESHOLD = 300
 
 const deliveryMethods = computed(() => [
     {
@@ -162,7 +161,6 @@ function weightLabel(rate, index) {
                 <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-emerald-700">
                     <i class="pi pi-check-circle shrink-0"></i>
                     <i18n-t keypath="pol.delivery.freeThreshold" tag="span">
-                        <template #zoneAmount><strong>{{ NEAR_ZONE_FREE_THRESHOLD }} ₾</strong></template>
                         <template #amount><strong>{{ TBILISI_FREE_THRESHOLD }} ₾</strong></template>
                         <template #free><strong>{{ $t('pol.delivery.freeThresholdWord') }}</strong></template>
                     </i18n-t>
