@@ -347,12 +347,13 @@ class BusinessCentralService
 
         $deliveryType = $order->delivery_type;
 
-        if ($order->delivery_cost > 0 && $deliveryType !== 'office' && ($deliveryType === 'tbilisi' && $order->total < 500)) {
+        if ($order->delivery_cost > 0) {
             $code = match ($deliveryType) {
                 'tbilisi' => 'NONIN9999-02',
                 'regions' => 'NONIN9999-01',
                 default => null,
             };
+
             $salesOrderLines[] = [
                 'Document_Type' => 'Order',
                 'Document_No' => $orderNo,
