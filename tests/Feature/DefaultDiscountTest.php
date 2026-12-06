@@ -3,6 +3,7 @@
 use App\Models\Item;
 use App\Models\User;
 use Database\Seeders\DefaultDiscountSeeder;
+use Database\Seeders\RemoveDefaultVipDiscountSeeder;
 use Illuminate\Support\Str;
 
 function makeDiscountItem(array $attributes = []): Item
@@ -46,19 +47,30 @@ it('adds the online-only badge to items that already got the default discount on
         ->and($manual->fresh()->online_only_discount)->toBeFalse();
 });
 
-it('fills empty wholesale and VIP discounts with the default, independently of the retail discount', function () {
+it('fills empty wholesale discounts with the default, but never VIP', function () {
     $plain = makeDiscountItem();
     $manualRetail = makeDiscountItem(['discount' => 30, 'fake_price' => 150]);
-    $manualWholesale = makeDiscountItem(['wholesale_discount_percent' => 10, 'vip_discount_percent' => 0]);
+    $manualWholesale = makeDiscountItem(['wholesale_discount_percent' => 10]);
 
     $this->seed(DefaultDiscountSeeder::class);
 
     expect((float) $plain->fresh()->wholesale_discount_percent)->toBe(5.0)
-        ->and((float) $plain->fresh()->vip_discount_percent)->toBe(5.0)
+        ->and($plain->fresh()->vip_discount_percent)->toBeNull()
         ->and((float) $manualRetail->fresh()->wholesale_discount_percent)->toBe(5.0)
-        ->and((float) $manualRetail->fresh()->vip_discount_percent)->toBe(5.0)
-        ->and((float) $manualWholesale->fresh()->wholesale_discount_percent)->toBe(10.0)
-        ->and((float) $manualWholesale->fresh()->vip_discount_percent)->toBe(5.0);
+        ->and((float) $manualWholesale->fresh()->wholesale_discount_percent)->toBe(10.0);
+});
+
+it('removes the default 5% VIP discount and keeps other VIP discounts', function () {
+    $defaultVip = makeDiscountItem(['vip_discount_percent' => 5]);
+    $manualVip = makeDiscountItem(['vip_discount_percent' => 12]);
+    $trashedDefaultVip = makeDiscountItem(['vip_discount_percent' => 5]);
+    $trashedDefaultVip->delete();
+
+    $this->seed(RemoveDefaultVipDiscountSeeder::class);
+
+    expect($defaultVip->fresh()->vip_discount_percent)->toBeNull()
+        ->and((float) $manualVip->fresh()->vip_discount_percent)->toBe(12.0)
+        ->and(Item::withTrashed()->find($trashedDefaultVip->id)->vip_discount_percent)->toBeNull();
 });
 
 it('keeps default discount items off the sales and managed discounts pages', function () {

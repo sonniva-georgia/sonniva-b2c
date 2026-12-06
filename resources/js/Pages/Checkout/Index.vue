@@ -47,13 +47,15 @@ const items = computed(() =>
             const unitPrice = calculateTierPrice(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value)
             const withService = hasService(c.item_id, c.selected_uom)
             const serviceTotal = withService ? c.item.setup_service_price * qty : 0
+            const lineTotal = calculateLineTotal(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value)
 
             return {
                 ...c,
                 qty,
                 unitPrice,
                 withService,
-                rowTotal: calculateLineTotal(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value) + serviceTotal,
+                lineTotal,
+                rowTotal: lineTotal + serviceTotal,
             }
         })
 )
@@ -77,7 +79,7 @@ const cuttingTotal = computed(() =>
 const totalSavings = computed(() =>
     items.value.reduce((sum, c) => {
         const originalTotal = c.item.unit_price * c.qty
-        return sum + Math.max(0, originalTotal - c.rowTotal)
+        return sum + Math.max(0, originalTotal - c.lineTotal)
     }, 0)
 )
 

@@ -60,6 +60,7 @@ class CartController extends Controller
                 ]),
                 'subscribedItemIds' => $subscribedItemIds,
                 'isVip' => $isVip,
+                'canViewWholesales' => $canViewWholesales,
             ]);
         }
 

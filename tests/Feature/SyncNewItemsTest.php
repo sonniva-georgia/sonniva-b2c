@@ -102,7 +102,7 @@ it('imports only the items missing locally and leaves existing ones untouched', 
     expect(Item::whereIn('no', ['NEW1', 'NEW2'])->count())->toBe(2);
     expect((float) Item::where('no', 'NEW1')->value('discount'))->toBe(Item::DEFAULT_DISCOUNT);
     expect((float) Item::where('no', 'NEW1')->value('wholesale_discount_percent'))->toBe(Item::DEFAULT_DISCOUNT);
-    expect((float) Item::where('no', 'NEW1')->value('vip_discount_percent'))->toBe(Item::DEFAULT_DISCOUNT);
+    expect(Item::where('no', 'NEW1')->value('vip_discount_percent'))->toBeNull();
     expect(Item::where('no', 'NEW1')->first()->online_only_discount)->toBeTrue();
     expect($existing->fresh()->name)->toBe('Name OLD1');
     expect($existing->fresh()->discount)->toBeNull();

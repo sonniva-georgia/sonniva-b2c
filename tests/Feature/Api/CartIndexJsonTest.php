@@ -43,9 +43,11 @@ it('returns cart rows with a computed pricing block', function () {
             ]]],
             'subscribedItemIds',
             'isVip',
+            'canViewWholesales',
         ])
         ->assertJson([
             'isVip' => false,
+            'canViewWholesales' => false,
             'cartItems' => [[
                 'id' => $cart->id,
                 'quantity' => 2,
