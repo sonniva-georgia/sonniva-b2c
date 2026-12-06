@@ -19,16 +19,10 @@ class DefaultDiscountSeeder extends Seeder
             ->where('online_only_discount', false)
             ->update(['online_only_discount' => true]);
 
-        $wholesale = $this->fillEmpty('wholesale_discount_percent');
-        $vip = $this->fillEmpty('vip_discount_percent');
+        $wholesale = Item::withTrashed()
+            ->where(fn ($query) => $query->whereNull('wholesale_discount_percent')->orWhere('wholesale_discount_percent', 0))
+            ->update(['wholesale_discount_percent' => Item::DEFAULT_DISCOUNT]);
 
-        $this->command->info("Applied the default discount: retail {$retail}, online-only badge {$onlineOnly}, wholesale {$wholesale}, VIP {$vip} items.");
-    }
-
-    private function fillEmpty(string $column): int
-    {
-        return Item::withTrashed()
-            ->where(fn ($query) => $query->whereNull($column)->orWhere($column, 0))
-            ->update([$column => Item::DEFAULT_DISCOUNT]);
+        $this->command->info("Applied the default discount: retail {$retail}, online-only badge {$onlineOnly}, wholesale {$wholesale} items.");
     }
 }

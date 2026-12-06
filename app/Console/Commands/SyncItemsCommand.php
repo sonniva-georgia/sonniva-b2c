@@ -230,7 +230,6 @@ class SyncItemsCommand extends Command
                     'discount' => Item::DEFAULT_DISCOUNT,
                     'online_only_discount' => true,
                     'wholesale_discount_percent' => Item::DEFAULT_DISCOUNT,
-                    'vip_discount_percent' => Item::DEFAULT_DISCOUNT,
                 ]),
             ]
         );
