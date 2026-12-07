@@ -4,7 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3'
 import { useToast } from 'primevue/usetoast'
 import { useI18n } from 'vue-i18n'
 import { useCart } from '@/composables/useCart'
-import { calculateTierPrice, calculateLineTotal, getOriginalPrice, packSize } from '@/composables/usePricing.js'
+import { calculateTierPrice, calculateLineTotal, getOriginalPrice, packSize, unitWeight } from '@/composables/usePricing.js'
 import PlacesAutocomplete from '@/Shared/components/PlacesAutocomplete.vue'
 import PrimeInputText from '@/Pages/PrimevueComponents/PrimeInputText.vue'
 import CustomerPicker from '@/Shared/components/CustomerPicker.vue'
@@ -327,17 +327,7 @@ watch(selectedRegionOption, (val) => {
 })
 
 const totalWeightKg = computed(() =>
-    items.value.reduce((sum, cartItem) => {
-        const item = cartItem.item
-        const qty = cartItem.qty
-
-        if (item.unit_price == 0 && cartItem.selected_uom) {
-            const entry = (item.weights ?? []).find(w => w.uom === cartItem.selected_uom)
-            return sum + (entry ? entry.weight * qty : 0)
-        }
-
-        return sum + ((item.weights?.[0]?.weight ?? 0) * qty)
-    }, 0)
+    items.value.reduce((sum, c) => sum + unitWeight(c.item, c.selected_uom) * c.qty, 0)
 )
 
 const formattedWeight = computed(() =>
@@ -1122,6 +1112,11 @@ function initiatePayment() {
                                     {{ $t('checkout.totalSavings') }}
                                 </span>
                                 <span class="font-medium">-{{ formatted(totalSavings) }} ₾</span>
+                            </div>
+
+                            <div v-if="totalWeightKg > 0" class="flex justify-between text-gray-500">
+                                <span>{{ $t('cart.totalWeight') }}</span>
+                                <span class="font-medium text-gray-700">{{ $t('cart.weightKg', { weight: formattedWeight }) }}</span>
                             </div>
 
                             <div v-if="cuttingTotal > 0" class="flex justify-between text-gray-500">

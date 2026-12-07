@@ -93,6 +93,8 @@
         "setupService": "დამონტაჟების სერვისი",
         "orderSummary": "შეკვეთის შეჯამება",
         "totalSavings": "ჯამური დანაზოგი",
+        "totalWeight": "ჯამური წონა",
+        "weightKg": "{weight} კგ",
         "checkout": "შეკვეთის გაფორმება",
         "securePayment": "უსაფრთხო გადახდა"
     },

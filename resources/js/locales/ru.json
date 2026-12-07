@@ -93,6 +93,8 @@
         "setupService": "Услуга монтажа",
         "orderSummary": "Итоги заказа",
         "totalSavings": "Общая экономия",
+        "totalWeight": "Общий вес",
+        "weightKg": "{weight} кг",
         "checkout": "Оформить заказ",
         "securePayment": "Безопасная оплата"
     },

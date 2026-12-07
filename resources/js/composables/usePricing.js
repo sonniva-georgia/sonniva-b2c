@@ -208,6 +208,14 @@ export function packSize(item, selectedUOM = null) {
     return (item.weights ?? []).find(w => w.uom === selectedUOM)?.quantity ?? 1
 }
 
+export function unitWeight(item, selectedUOM = null) {
+    const weights = item?.weights ?? []
+    if (item?.unit_price == 0 && selectedUOM) {
+        return weights.find(w => w.uom === selectedUOM)?.weight ?? 0
+    }
+    return weights[0]?.weight ?? 0
+}
+
 export function maxQuantity(item, selectedUOM = null) {
     return Math.floor((item?.inventory ?? 0) / packSize(item, selectedUOM))
 }

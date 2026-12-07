@@ -9,7 +9,7 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
-import { calculateTierPrice, calculateLineTotal, getOriginalPrice, getRetailPrice, getRetailLineTotal, activeDiscountType, maxQuantity } from '@/composables/usePricing.js'
+import { calculateTierPrice, calculateLineTotal, getOriginalPrice, getRetailPrice, getRetailLineTotal, activeDiscountType, maxQuantity, unitWeight } from '@/composables/usePricing.js'
 import { formatDiscount } from '@/utils/numberFormat.js'
 
 const { t } = useI18n()
@@ -204,6 +204,10 @@ const subtotal = computed(() =>
         const serviceTotal = hasService(c.item_id, c.selected_uom) ? c.item.setup_service_price * qty : 0
         return sum + calculateLineTotal(c.item, qty, c.selected_uom, isVip.value, canViewWholesales.value) + serviceTotal
     }, 0)
+)
+
+const totalWeightKg = computed(() =>
+    selectedItems.value.reduce((sum, c) => sum + unitWeight(c.item, c.selected_uom) * getQuantity(c.item_id, c.selected_uom), 0)
 )
 
 const totalSavings = computed(() =>
@@ -515,6 +519,11 @@ function goToCheckout() {
                                     {{ $t('cart.totalSavings') }}
                                 </span>
                                 <span class="font-medium">-{{ formatted(totalSavings) }} ₾</span>
+                            </div>
+
+                            <div v-if="totalWeightKg > 0" class="flex justify-between text-gray-500">
+                                <span>{{ $t('cart.totalWeight') }}</span>
+                                <span class="font-medium text-gray-700">{{ $t('cart.weightKg', { weight: Number(totalWeightKg.toFixed(2)) }) }}</span>
                             </div>
                         </div>
 

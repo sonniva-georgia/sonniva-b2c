@@ -93,6 +93,8 @@
         "setupService": "Installation service",
         "orderSummary": "Order summary",
         "totalSavings": "Total saving",
+        "totalWeight": "Total weight",
+        "weightKg": "{weight} kg",
         "checkout": "Place order",
         "securePayment": "Secure payment"
     },

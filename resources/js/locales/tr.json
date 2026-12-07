@@ -93,6 +93,8 @@
         "setupService": "Montaj hizmeti",
         "orderSummary": "Sipariş özeti",
         "totalSavings": "Toplam tasarruf",
+        "totalWeight": "Toplam ağırlık",
+        "weightKg": "{weight} kg",
         "checkout": "Siparişi tamamla",
         "securePayment": "Güvenli ödeme"
     },
