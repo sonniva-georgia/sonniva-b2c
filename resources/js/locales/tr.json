@@ -362,6 +362,7 @@
         "wholesale": "Toptan",
         "subtotal": "Ara toplam",
         "wholesaleDiscount": "Toptan indirim",
+        "onlineDiscount": "Online indirim",
         "downloadInvoice": "Faturayı indir",
         "status": {
             "awaitingPayment": "Ödeme bekleniyor",

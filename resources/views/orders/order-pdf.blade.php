@@ -191,6 +191,13 @@
                     <span>-{{ number_format($order->wholesale_discount, 2) }} ლარი</span>
                 </div>
             @endif
+            @php($onlineDiscount = $order->onlineDiscountTotal())
+            @if($onlineDiscount > 0)
+                <div class="flex justify-between w-72 text-red-600">
+                    <span>ონლაინ ფასდაკლება</span>
+                    <span>-{{ number_format($onlineDiscount, 2) }} ლარი</span>
+                </div>
+            @endif
             @if($order->services->isNotEmpty())
                 <div class="flex justify-between w-72 text-gray-500">
                     <span class="font-semibold">დაჭრის მომსახურება</span>

@@ -362,6 +362,7 @@
         "wholesale": "Wholesale",
         "subtotal": "Subtotal",
         "wholesaleDiscount": "Wholesale discount",
+        "onlineDiscount": "Online discount",
         "downloadInvoice": "Download invoice",
         "status": {
             "awaitingPayment": "Awaiting payment",

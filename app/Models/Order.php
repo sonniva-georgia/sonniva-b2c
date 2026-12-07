@@ -107,6 +107,25 @@ class Order extends Model
         return (float) $this->wholesale_discount + $normalDiscount;
     }
 
+    /**
+     * Savings from the item % discount only (no wholesale, no fake_price). The setup service
+     * is part of the line subtotal but isn't discounted, so it's taken out first.
+     */
+    public function onlineDiscountTotal(): float
+    {
+        $total = $this->items->sum(function (OrderItem $item) {
+            if ($item->wholesale_discount > 0 || $item->discount <= 0 || $item->discount >= 100) {
+                return 0.0;
+            }
+
+            $lineTotal = (float) $item->subtotal - (float) $item->service_price * $item->quantity;
+
+            return $lineTotal / (1 - (float) $item->discount / 100) - $lineTotal;
+        });
+
+        return round((float) $total, 2);
+    }
+
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);
