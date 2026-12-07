@@ -100,6 +100,13 @@ class Item extends Model
      */
     const WHOLESALE_GATED_CATEGORY_CODES = ['1201-08'];
 
+    /**
+     * Categories that never get the DEFAULT_DISCOUNT (retail + wholesale) on sync.
+     *
+     * @var list<string>
+     */
+    const NO_DEFAULT_DISCOUNT_CATEGORY_CODES = ['1300-01'];
+
     public function wholesaleTierGated(bool $canViewWholesales): bool
     {
         return ! $canViewWholesales && in_array($this->category_code, self::WHOLESALE_GATED_CATEGORY_CODES, true);

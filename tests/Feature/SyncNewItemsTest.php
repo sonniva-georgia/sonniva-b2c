@@ -113,6 +113,20 @@ it('imports only the items missing locally and leaves existing ones untouched', 
     Http::assertSentCount(5);
 });
 
+it('does not give new items in excluded categories the default discount', function () {
+    makeNewItemsCategory('1300-01');
+
+    fakeBcCatalog(['NEW1' => '1300-01']);
+
+    $this->artisan('items:sync')->assertSuccessful();
+
+    $item = Item::where('no', 'NEW1')->firstOrFail();
+
+    expect($item->discount)->toBeNull()
+        ->and($item->wholesale_discount_percent)->toBeNull()
+        ->and($item->online_only_discount)->toBeFalse();
+});
+
 it('skips new items that have no item ledger entries yet', function () {
     makeNewItemsCategory('LEAF');
 

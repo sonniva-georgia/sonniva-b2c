@@ -3,6 +3,7 @@
 use App\Models\Item;
 use App\Models\User;
 use Database\Seeders\DefaultDiscountSeeder;
+use Database\Seeders\RemoveCategoryDefaultDiscountSeeder;
 use Database\Seeders\RemoveDefaultVipDiscountSeeder;
 use Illuminate\Support\Str;
 
@@ -71,6 +72,35 @@ it('removes the default 5% VIP discount and keeps other VIP discounts', function
     expect($defaultVip->fresh()->vip_discount_percent)->toBeNull()
         ->and((float) $manualVip->fresh()->vip_discount_percent)->toBe(12.0)
         ->and(Item::withTrashed()->find($trashedDefaultVip->id)->vip_discount_percent)->toBeNull();
+});
+
+it('never applies the default discount to excluded categories', function () {
+    $excluded = makeDiscountItem(['category_code' => '1300-01']);
+
+    $this->seed(DefaultDiscountSeeder::class);
+
+    expect($excluded->fresh()->discount)->toBeNull()
+        ->and($excluded->fresh()->online_only_discount)->toBeFalse()
+        ->and($excluded->fresh()->wholesale_discount_percent)->toBeNull();
+});
+
+it('removes the default discount from excluded categories and keeps manual ones', function () {
+    $default = makeDiscountItem(['category_code' => '1300-01', 'discount' => 5, 'online_only_discount' => true, 'wholesale_discount_percent' => 5]);
+    $manual = makeDiscountItem(['category_code' => '1300-01', 'discount' => 20, 'wholesale_discount_percent' => 10]);
+    $trashed = makeDiscountItem(['category_code' => '1300-01', 'discount' => 5, 'online_only_discount' => true, 'wholesale_discount_percent' => 5]);
+    $trashed->delete();
+    $otherCategory = makeDiscountItem(['category_code' => '1300-02', 'discount' => 5, 'online_only_discount' => true, 'wholesale_discount_percent' => 5]);
+
+    $this->seed(RemoveCategoryDefaultDiscountSeeder::class);
+
+    expect($default->fresh()->discount)->toBeNull()
+        ->and($default->fresh()->online_only_discount)->toBeFalse()
+        ->and($default->fresh()->wholesale_discount_percent)->toBeNull()
+        ->and((float) $manual->fresh()->discount)->toBe(20.0)
+        ->and((float) $manual->fresh()->wholesale_discount_percent)->toBe(10.0)
+        ->and(Item::withTrashed()->find($trashed->id)->discount)->toBeNull()
+        ->and((float) $otherCategory->fresh()->discount)->toBe(5.0)
+        ->and($otherCategory->fresh()->online_only_discount)->toBeTrue();
 });
 
 it('keeps default discount items off the sales and managed discounts pages', function () {

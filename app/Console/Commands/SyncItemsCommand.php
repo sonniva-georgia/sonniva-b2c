@@ -226,7 +226,7 @@ class SyncItemsCommand extends Command
                 'images' => $images,
                 ...$this->localeColumns('name', $item['itemDescriptions'] ?? []),
                 ...$this->localeColumns('description', $item['itemReviews'] ?? []),
-                ...($existing ? [] : [
+                ...($existing || in_array($item['itemCategoryCode'], Item::NO_DEFAULT_DISCOUNT_CATEGORY_CODES, true) ? [] : [
                     'discount' => Item::DEFAULT_DISCOUNT,
                     'online_only_discount' => true,
                     'wholesale_discount_percent' => Item::DEFAULT_DISCOUNT,

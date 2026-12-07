@@ -9,17 +9,20 @@ class DefaultDiscountSeeder extends Seeder
 {
     public function run(): void
     {
-        $retail = Item::withTrashed()
+        $items = fn () => Item::withTrashed()
+            ->where(fn ($query) => $query->whereNull('category_code')->orWhereNotIn('category_code', Item::NO_DEFAULT_DISCOUNT_CATEGORY_CODES));
+
+        $retail = $items()
             ->where(fn ($query) => $query->whereNull('discount')->orWhere('discount', 0))
             ->where(fn ($query) => $query->whereNull('fake_price')->orWhere('fake_price', 0))
             ->update(['discount' => Item::DEFAULT_DISCOUNT]);
 
-        $onlineOnly = Item::withTrashed()
+        $onlineOnly = $items()
             ->where('discount', Item::DEFAULT_DISCOUNT)
             ->where('online_only_discount', false)
             ->update(['online_only_discount' => true]);
 
-        $wholesale = Item::withTrashed()
+        $wholesale = $items()
             ->where(fn ($query) => $query->whereNull('wholesale_discount_percent')->orWhere('wholesale_discount_percent', 0))
             ->update(['wholesale_discount_percent' => Item::DEFAULT_DISCOUNT]);
 
