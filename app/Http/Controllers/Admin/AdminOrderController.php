@@ -117,13 +117,14 @@ class AdminOrderController extends Controller
         $wholesaleDiscount = (float) $this->filteredOrders($request, $status)->sum('wholesale_discount');
 
         // Mirrors the per-line logic of Order::discountTotal(), summed in SQL so it can span all filtered orders.
+        $lineTotal = '(subtotal - COALESCE(service_price, 0) * quantity)';
         $lineDiscount = (float) OrderItem::query()
             ->whereIn('order_id', $this->filteredOrders($request, $status)->select('id'))
-            ->selectRaw('COALESCE(SUM(CASE
+            ->selectRaw("COALESCE(SUM(CASE
                 WHEN wholesale_discount > 0 THEN 0
-                WHEN discount > 0 THEN subtotal / (1 - discount / 100.0) - subtotal
-                WHEN fake_price > 0 THEN fake_price * quantity - subtotal
-                ELSE 0 END), 0) as agg')
+                WHEN discount > 0 AND discount < 100 THEN {$lineTotal} / (1 - discount / 100.0) - {$lineTotal}
+                WHEN fake_price * quantity > {$lineTotal} THEN fake_price * quantity - {$lineTotal}
+                ELSE 0 END), 0) as agg")
             ->value('agg');
 
         $discount = round($wholesaleDiscount + $lineDiscount, 2);
@@ -158,7 +159,7 @@ class AdminOrderController extends Controller
                 'apartment_number' => $order->apartment_number,
                 'subtotal' => $order->subtotal,
                 'wholesale_discount' => $order->wholesale_discount,
-                'online_discount' => $order->onlineDiscountTotal(),
+                'discount_total' => $order->discountTotal(),
                 'total' => $order->total,
                 'comment' => $order->comment,
                 'created_at' => $order->created_at,

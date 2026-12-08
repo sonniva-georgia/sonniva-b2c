@@ -191,11 +191,11 @@
                     <span>-{{ number_format($order->wholesale_discount, 2) }} ლარი</span>
                 </div>
             @endif
-            @php($onlineDiscount = $order->onlineDiscountTotal())
-            @if($onlineDiscount > 0)
-                <div class="flex justify-between w-72 text-red-600">
-                    <span>ონლაინ ფასდაკლება</span>
-                    <span>-{{ number_format($onlineDiscount, 2) }} ლარი</span>
+            @php($totalSavings = $order->discountTotal())
+            @if($totalSavings > 0)
+                <div class="flex justify-between w-72 text-emerald-600">
+                    <span>ჯამური დანაზოგი</span>
+                    <span>-{{ number_format($totalSavings, 2) }} ლარი</span>
                 </div>
             @endif
             @if($order->services->isNotEmpty())

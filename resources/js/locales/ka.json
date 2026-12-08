@@ -362,7 +362,7 @@
         "wholesale": "საბითუმო",
         "subtotal": "ჯამი",
         "wholesaleDiscount": "საბითუმო ფასდაკლება",
-        "onlineDiscount": "ონლაინ ფასდაკლება",
+        "totalSavings": "ჯამური დანაზოგი",
         "downloadInvoice": "ინვოისის ჩამოტვირთვა",
         "status": {
             "awaitingPayment": "გადახდის მოლოდინში",

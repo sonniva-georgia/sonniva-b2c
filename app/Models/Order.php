@@ -81,49 +81,31 @@ class Order extends Model
     }
 
     /**
-     * Combined wholesale + normal (fake_price/discount) savings for this order. The wholesale
-     * portion is read from the order-level column rather than summed from order_items.wholesale_discount:
-     * that per-line column was never persisted for orders placed before ~2026-07-05, while the
-     * order-level aggregate has always been correct.
+     * Wholesale/VIP + % discount + fake_price savings. Wholesale comes from the order-level column:
+     * order_items.wholesale_discount was never persisted for orders placed before ~2026-07-05.
+     * The setup service is part of the line subtotal but is never discounted, so it's taken out first.
      */
     public function discountTotal(): float
     {
-        $normalDiscount = (float) $this->items->sum(function (OrderItem $item) {
+        $lineDiscount = $this->items->sum(function (OrderItem $item) {
             if ($item->wholesale_discount > 0) {
-                return 0.0;
-            }
-
-            if ($item->discount > 0) {
-                return (float) $item->subtotal / (1 - (float) $item->discount / 100) - (float) $item->subtotal;
-            }
-
-            if ($item->fake_price > 0) {
-                return (float) $item->fake_price * $item->quantity - (float) $item->subtotal;
-            }
-
-            return 0.0;
-        });
-
-        return (float) $this->wholesale_discount + $normalDiscount;
-    }
-
-    /**
-     * Savings from the item % discount only (no wholesale, no fake_price). The setup service
-     * is part of the line subtotal but isn't discounted, so it's taken out first.
-     */
-    public function onlineDiscountTotal(): float
-    {
-        $total = $this->items->sum(function (OrderItem $item) {
-            if ($item->wholesale_discount > 0 || $item->discount <= 0 || $item->discount >= 100) {
                 return 0.0;
             }
 
             $lineTotal = (float) $item->subtotal - (float) $item->service_price * $item->quantity;
 
-            return $lineTotal / (1 - (float) $item->discount / 100) - $lineTotal;
+            if ($item->discount > 0 && $item->discount < 100) {
+                return $lineTotal / (1 - (float) $item->discount / 100) - $lineTotal;
+            }
+
+            if ($item->fake_price > 0) {
+                return max(0.0, (float) $item->fake_price * $item->quantity - $lineTotal);
+            }
+
+            return 0.0;
         });
 
-        return round((float) $total, 2);
+        return round((float) $this->wholesale_discount + $lineDiscount, 2);
     }
 
     public function payment(): HasOne

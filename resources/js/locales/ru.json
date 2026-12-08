@@ -362,7 +362,7 @@
         "wholesale": "Опт",
         "subtotal": "Промежуточный итог",
         "wholesaleDiscount": "Оптовая скидка",
-        "onlineDiscount": "Онлайн-скидка",
+        "totalSavings": "Общая экономия",
         "downloadInvoice": "Скачать счёт",
         "status": {
             "awaitingPayment": "Ожидает оплаты",

@@ -141,7 +141,7 @@ class UserOrderController extends Controller
                 'apartment_number' => $order->apartment_number,
                 'subtotal' => $order->subtotal,
                 'wholesale_discount' => $order->wholesale_discount,
-                'online_discount' => $order->onlineDiscountTotal(),
+                'discount_total' => $order->discountTotal(),
                 'total' => $order->total,
                 'comment' => $order->comment,
                 'created_at' => $order->created_at,

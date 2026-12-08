@@ -326,9 +326,9 @@ const providerLabel = {
                         <span>Wholesale discount</span>
                         <span class="font-medium">-{{ order.wholesale_discount }} ₾</span>
                     </div>
-                    <div v-if="order.online_discount > 0" class="flex justify-between text-sm text-red-600">
-                        <span>Online discount</span>
-                        <span class="font-medium">-{{ Number(order.online_discount).toFixed(2) }} ₾</span>
+                    <div v-if="order.discount_total > 0" class="flex justify-between text-sm text-emerald-600">
+                        <span>Total savings</span>
+                        <span class="font-medium">-{{ Number(order.discount_total).toFixed(2) }} ₾</span>
                     </div>
                     <div v-for="service in order.services" :key="service.id" class="flex justify-between text-sm text-gray-500">
                         <span>{{ service.name }} <span class="text-xs text-gray-400">({{ service.no }}) · {{ service.quantity }} × {{ service.unit_price }} ₾</span></span>

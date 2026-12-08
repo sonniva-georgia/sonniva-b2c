@@ -96,3 +96,42 @@ it('includes line-item discounts in the before/discount totals', function () {
         ->and($summary['discount'])->toEqual(10)
         ->and($summary['before'])->toEqual(100);
 });
+
+it('leaves the setup service out of discounts and counts fake price savings, same as the order total', function () {
+    $item = Item::create([
+        'no' => Str::random(10),
+        'category_code' => 'test-category',
+        'name' => 'Test Item',
+        'slug' => 'test-item-'.Str::random(8),
+        'inventory' => 10,
+        'unit_price' => 100,
+        'prices' => [],
+    ]);
+
+    $order = pendingOrder(680, now()->toDateString());
+    OrderItem::create([
+        'order_id' => $order->id,
+        'item_id' => $item->id,
+        'quantity' => 2,
+        'unit_price' => 95,
+        'subtotal' => 190 + 260,
+        'discount' => 5,
+        'with_service' => true,
+        'service_price' => 130,
+    ]);
+    OrderItem::create([
+        'order_id' => $order->id,
+        'item_id' => $item->id,
+        'quantity' => 1,
+        'unit_price' => 100,
+        'subtotal' => 100 + 130,
+        'fake_price' => 120,
+        'with_service' => true,
+        'service_price' => 130,
+    ]);
+
+    $summary = summaryReload('pending');
+
+    expect($summary['discount'])->toEqual(30)
+        ->and($order->fresh()->discountTotal())->toBe(30.0);
+});
