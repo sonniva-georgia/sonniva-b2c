@@ -361,8 +361,7 @@
         "unitPriceShort": "ერთ. ფასი",
         "wholesale": "საბითუმო",
         "subtotal": "ჯამი",
-        "wholesaleDiscount": "საბითუმო ფასდაკლება",
-        "totalSavings": "ჯამური დანაზოგი",
+        "discountTotal": "საბითუმო და ონლაინ ფასდაკლება",
         "downloadInvoice": "ინვოისის ჩამოტვირთვა",
         "status": {
             "awaitingPayment": "გადახდის მოლოდინში",

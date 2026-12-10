@@ -311,10 +311,10 @@ const providerLabel = {
 
                 <!-- Totals row -->
                 <div class="px-4 py-3 border-t border-gray-200 bg-gray-50 space-y-1.5">
-                    <div v-if="order.wholesale_discount > 0" class="flex justify-between text-sm text-gray-500">
+                    <div v-if="order.discount_total > 0" class="flex justify-between text-sm text-gray-500">
                         <span>Subtotal</span>
                         <span>
-                            <span class="line-through text-gray-400 mr-1">{{ (Number(order.subtotal) + Number(order.wholesale_discount)).toFixed(2) }} ₾</span>
+                            <span class="line-through text-gray-400 mr-1">{{ (Number(order.subtotal) + Number(order.discount_total)).toFixed(2) }} ₾</span>
                             <span class="font-medium text-emerald-600">{{ order.subtotal }} ₾</span>
                         </span>
                     </div>
@@ -322,12 +322,8 @@ const providerLabel = {
                         <span>Subtotal</span>
                         <span class="font-medium text-gray-700">{{ order.subtotal }} ₾</span>
                     </div>
-                    <div v-if="order.wholesale_discount > 0" class="flex justify-between text-sm text-emerald-600">
-                        <span>Wholesale discount</span>
-                        <span class="font-medium">-{{ order.wholesale_discount }} ₾</span>
-                    </div>
                     <div v-if="order.discount_total > 0" class="flex justify-between text-sm text-emerald-600">
-                        <span>Total savings</span>
+                        <span>Wholesale &amp; online discount</span>
                         <span class="font-medium">-{{ Number(order.discount_total).toFixed(2) }} ₾</span>
                     </div>
                     <div v-for="service in order.services" :key="service.id" class="flex justify-between text-sm text-gray-500">

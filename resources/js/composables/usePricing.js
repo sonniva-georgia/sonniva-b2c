@@ -167,26 +167,18 @@ export function activeDiscountType(item, qty, selectedUOM = null, isVip = false,
     return Number(item.wholesale_discount_percent) > 0 ? 'wholesale' : null
 }
 
-// Reference "retail" price used only to display wholesale/VIP savings - the price the customer
-// would pay for the same item at the Retail tier, discount included.
+// Full retail price before any discount (fake_price if set) - the base wholesale/VIP savings are shown from.
 export function getRetailPrice(item, selectedUOM = null) {
-    if (item.unit_price > 0) return effectiveUnitPrice(item)
+    if (item.unit_price > 0) return Number(hasFakePrice(item) ? item.fake_price : item.unit_price)
     if (!selectedUOM || !item.prices?.length) return null
     const retailTier = item.prices.find(p => p.UOM === selectedUOM && (p.priceGroup ?? 'Retail') === 'Retail')
-    return retailTier ? discountedTierPrice(item, retailTier) : null
+    return retailTier ? Number(retailTier.price) : null
 }
 
-// The same line priced at the Retail tier, discount included - for wholesale/VIP savings.
+// The same line at the full retail price, before any discount - the base savings are measured from.
 export function getRetailLineTotal(item, qty, selectedUOM = null) {
-    if (item.unit_price > 0) {
-        const { price, percent } = retailBase(item)
-        return discountedLineTotal(price, qty, percent)
-    }
-    if (!selectedUOM || !item.prices?.length) return null
-    const retailTier = item.prices.find(p => p.UOM === selectedUOM && (p.priceGroup ?? 'Retail') === 'Retail')
-    if (!retailTier) return null
-    const { price, percent } = tierBase(item, retailTier)
-    return discountedLineTotal(price, qty, percent)
+    const price = getRetailPrice(item, selectedUOM)
+    return price === null ? null : discountedLineTotal(price, qty, 0)
 }
 
 export function getDisplayPrice(item) {

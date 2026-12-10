@@ -361,8 +361,7 @@
         "unitPriceShort": "Birim fiyat",
         "wholesale": "Toptan",
         "subtotal": "Ara toplam",
-        "wholesaleDiscount": "Toptan indirim",
-        "totalSavings": "Toplam tasarruf",
+        "discountTotal": "Toptan ve online indirim",
         "downloadInvoice": "Faturayı indir",
         "status": {
             "awaitingPayment": "Ödeme bekleniyor",

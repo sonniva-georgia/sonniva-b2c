@@ -85,12 +85,6 @@ class ItemPricingService
         return (float) $item->unit_price === 0.0 && $selectedUom !== null;
     }
 
-    /** Mirrors `effectiveUnitPrice()`. */
-    private static function effectiveUnitPrice(Item $item): float
-    {
-        return (float) ($item->discounted_price ?? $item->unit_price ?? 0);
-    }
-
     /** Mirrors `hasDiscount()`. */
     public static function hasDiscount(Item $item): bool
     {
@@ -131,19 +125,6 @@ class ItemPricingService
         }
 
         return null;
-    }
-
-    /**
-     * Applies the discount matching a tier's price group. Mirrors
-     * `discountedTierPrice()`.
-     *
-     * @param  array<string, mixed>  $tier
-     */
-    private static function discountedTierPrice(Item $item, array $tier): float
-    {
-        [$price, $percent] = self::tierBase($item, $tier);
-
-        return $percent > 0 ? self::discountedLineTotal($price, 1, $percent) : $price;
     }
 
     /**
@@ -283,13 +264,13 @@ class ItemPricingService
     }
 
     /**
-     * Reference "retail" price, used only to display wholesale/VIP savings.
+     * Full retail price before any discount (fake_price if set), used to display savings.
      * Mirrors `getRetailPrice()`.
      */
     public static function retailPrice(Item $item, ?string $selectedUom = null): ?float
     {
         if ((float) $item->unit_price > 0) {
-            return self::effectiveUnitPrice($item);
+            return self::hasFakePrice($item) ? (float) $item->fake_price : (float) $item->unit_price;
         }
 
         if ($selectedUom === null || empty($item->prices)) {
@@ -299,6 +280,6 @@ class ItemPricingService
         $retailTier = collect($item->prices)
             ->first(fn (array $p) => ($p['UOM'] ?? null) === $selectedUom && ($p['priceGroup'] ?? 'Retail') === 'Retail');
 
-        return $retailTier !== null ? self::discountedTierPrice($item, $retailTier) : null;
+        return $retailTier !== null ? (float) $retailTier['price'] : null;
     }
 }

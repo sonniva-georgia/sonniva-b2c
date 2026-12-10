@@ -171,15 +171,15 @@ class OrderCalculatorService
     }
 
     /**
-     * The same line priced at the Retail tier, discount included - used only to work out
-     * wholesale/VIP savings. Null when there's no Retail price to compare against.
+     * The same line at the full retail price (fake_price if set), before any discount - the base
+     * wholesale/VIP savings are measured from. Null when there's no Retail price to compare against.
      */
     private function retailLineTotal(Item $item, ?string $uom, int $qty): ?float
     {
         if ($item->unit_price > 0) {
-            [$price, $discountPercent] = $this->retailBase($item);
+            $price = (float) $item->fake_price > 0 ? (float) $item->fake_price : (float) $item->unit_price;
 
-            return ItemPricingService::discountedLineTotal($price, $qty, $discountPercent);
+            return ItemPricingService::discountedLineTotal($price, $qty, 0);
         }
 
         if (! $uom || empty($item->prices)) {
@@ -193,9 +193,7 @@ class OrderCalculatorService
             return null;
         }
 
-        [$price, $discountPercent] = $this->tierBase($item, $retailTier);
-
-        return ItemPricingService::discountedLineTotal($price, $qty, $discountPercent);
+        return ItemPricingService::discountedLineTotal((float) $retailTier['price'], $qty, 0);
     }
 
     /**

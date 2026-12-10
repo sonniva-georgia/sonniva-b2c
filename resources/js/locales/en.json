@@ -361,8 +361,7 @@
         "unitPriceShort": "Unit price",
         "wholesale": "Wholesale",
         "subtotal": "Subtotal",
-        "wholesaleDiscount": "Wholesale discount",
-        "totalSavings": "Total savings",
+        "discountTotal": "Wholesale and online discount",
         "downloadInvoice": "Download invoice",
         "status": {
             "awaitingPayment": "Awaiting payment",

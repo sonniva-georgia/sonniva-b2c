@@ -175,27 +175,21 @@
 
     {{-- ── Totals ── --}}
     <div class="bg-white rounded-2xl border border-gray-200 p-6">
+        @php($discountTotal = $order->discountTotal())
         <div class="flex flex-col items-end gap-2 text-sm">
             <div class="flex justify-between w-72 text-gray-500">
                 <span class="font-semibold">ჯამი დღგ-ს ჩათვლით</span>
                 <span>
-                    @if($order->wholesale_discount > 0)
-                        <span class="line-through text-gray-400 mr-2">{{ number_format($order->subtotal + $order->wholesale_discount, 2) }} ლარი</span>
+                    @if($discountTotal > 0)
+                        <span class="line-through text-gray-400 mr-2">{{ number_format($order->subtotal + $discountTotal, 2) }} ლარი</span>
                     @endif
-                    <span class="{{ $order->wholesale_discount > 0 ? 'font-semibold text-gray-900' : '' }}">{{ number_format($order->subtotal, 2) }} ლარი</span>
+                    <span class="{{ $discountTotal > 0 ? 'font-semibold text-gray-900' : '' }}">{{ number_format($order->subtotal, 2) }} ლარი</span>
                 </span>
             </div>
-            @if($order->wholesale_discount > 0)
+            @if($discountTotal > 0)
                 <div class="flex justify-between w-72 text-emerald-600">
-                    <span>საბითუმო ფასდაკლება</span>
-                    <span>-{{ number_format($order->wholesale_discount, 2) }} ლარი</span>
-                </div>
-            @endif
-            @php($totalSavings = $order->discountTotal())
-            @if($totalSavings > 0)
-                <div class="flex justify-between w-72 text-emerald-600">
-                    <span>ჯამური დანაზოგი</span>
-                    <span>-{{ number_format($totalSavings, 2) }} ლარი</span>
+                    <span>საბითუმო და ონლაინ ფასდაკლება</span>
+                    <span>-{{ number_format($discountTotal, 2) }} ლარი</span>
                 </div>
             @endif
             @if($order->services->isNotEmpty())
