@@ -90,7 +90,7 @@ class BusinessCentralService
         $baseUrl = $this->baseUrl."904668f4-6aa7-44ce-8285-5c27b33faeeb/Production/ODataV4/Company('SONNIVA')/retailitemlistbybarcodes";
 
         $response = Http::withToken($token)->get($baseUrl, [
-            '$filter' => "Barcode_No eq '{$barcode}'",
+            '$filter' => "Barcode_No eq '".str_replace("'", "''", $barcode)."'",
             '$select' => implode(',', $fields),
         ]);
 

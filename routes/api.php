@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ForgotPasswordController;
 use App\Http\Controllers\Api\HmsController;
 use App\Http\Controllers\Api\LoginController;
 use App\Http\Controllers\Api\RegisterController;
+use App\Http\Controllers\Api\ScannerController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -74,6 +75,8 @@ Route::prefix('v1')->middleware(SetApiLocale::class)->group(function () {
     Route::get('/liquidation', [LiquidationController::class, 'index'])->name('api.liquidation.index');
 
     Route::get('/brands', [BrandController::class, 'index'])->name('api.brands.index');
+
+    Route::get('/scan', [ScannerController::class, 'show'])->middleware('throttle:60,1')->name('api.scan.show');
 
     Route::middleware('auth:sanctum')->group(function () {
         // ── Account ──────────────────────────────────────────────────────
