@@ -62,7 +62,7 @@ function clear() {
 
 // ── New customer form ────────────────────────────────────────────────────────
 const showNewForm = ref(false);
-const form        = ref({ user_type: 'individual', name: '', lastname: '', phone: '', email: '', tax_id: '', address: '' });
+const form        = ref({ user_type: 'individual', is_foreign_resident: false, name: '', lastname: '', phone: '', email: '', tax_id: '', address: '' });
 const formErrors  = ref({});
 const saving      = ref(false);
 
@@ -72,7 +72,7 @@ async function saveCustomer() {
     try {
         const { data } = await axios.post(apiRoute('admin.customers.store'), form.value);
         selectCustomer(data.customer);
-        form.value    = { user_type: 'individual', name: '', lastname: '', phone: '', email: '', tax_id: '', address: '' };
+        form.value    = { user_type: 'individual', is_foreign_resident: false, name: '', lastname: '', phone: '', email: '', tax_id: '', address: '' };
         showNewForm.value = false;
     } catch (err) {
         if (err.response?.status === 422) {
@@ -241,6 +241,11 @@ async function saveCustomer() {
                     />
                 </div>
 
+                <div class="flex items-center gap-2">
+                    <Checkbox v-model="form.is_foreign_resident" inputId="picker_is_foreign_resident" binary />
+                    <label for="picker_is_foreign_resident" class="text-sm">{{ $t('auth.nonResident') }}</label>
+                </div>
+
                 <div class="grid gap-3" :class="form.user_type === 'individual' ? 'grid-cols-2' : 'grid-cols-1'">
                     <div class="flex flex-col gap-1">
                         <label class="text-xs font-medium text-gray-600">
@@ -272,7 +277,7 @@ async function saveCustomer() {
                         <label class="text-xs font-medium text-gray-600">
                             {{ form.user_type === 'individual' ? $t('auth.personalId') : $t('auth.identificationNumber') }} <span class="text-red-500">*</span>
                         </label>
-                        <InputText v-model="form.tax_id" class="w-full" :class="{ 'p-invalid': formErrors.tax_id }" :placeholder="$t('customerPicker.idCodePlaceholder')" />
+                        <InputText v-model="form.tax_id" :maxlength="form.is_foreign_resident ? 20 : (form.user_type === 'individual' ? 11 : 9)" class="w-full" :class="{ 'p-invalid': formErrors.tax_id }" :placeholder="$t('customerPicker.idCodePlaceholder')" />
                         <small v-if="formErrors.tax_id" class="text-red-500 text-xs">{{ formErrors.tax_id[0] }}</small>
                     </div>
                 </div>

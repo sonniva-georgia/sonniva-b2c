@@ -146,6 +146,7 @@ watch(() => props.user, (user) => {
                                 <InputText class="w-full"
                                     id="tax_id"
                                     v-model="form.tax_id"
+                                    :maxlength="editableUser.is_foreign_resident ? 20 : (selectedUserType?.key === 'individual' ? 11 : 9)"
                                     :invalid="!!form.errors.tax_id"
                                 />
                                 <label for="tax_id">{{ selectedUserType?.key === 'legal_entity' ? $t('account.taxId') : $t('account.idNumber') }}</label>

@@ -48,6 +48,8 @@ class AccountController extends Controller
         $user = $request->user();
 
         $phoneChanged = $request->input('phone') !== $user->getRawOriginal('phone');
+        $userType = $request->input('user_type') ?? $user->user_type;
+        $taxIdChanged = $request->input('tax_id') !== $user->tax_id || $userType !== $user->user_type;
 
         $validated = $request->validate([
             'user_type' => 'nullable|string|in:individual,legal_entity',
@@ -55,9 +57,10 @@ class AccountController extends Controller
             'lastname' => 'required_if:user_type,individual|max:30',
             'phone' => ['required', 'string', ...($phoneChanged ? ['phone:'.$user->phone_country] : [])],
             'email' => 'nullable|email|unique:users,email,'.$user->id,
-            'tax_id' => ['required', 'string', 'max:30', Rule::when($request->input('tax_id') !== $user->tax_id, [
+            'tax_id' => ['required', 'string', ...($taxIdChanged ? [
+                ...User::taxIdRules($userType, (bool) $user->is_foreign_resident),
                 Rule::unique(User::class, 'tax_id')->ignore($user->id),
-            ])],
+            ] : [])],
             'address' => [$user->role === 'admin' ? 'nullable' : 'required', 'string', 'max:100'],
         ], [
             'tax_id.required' => __($user->user_type === 'individual' ? 'The ID number is required.' : 'The tax id is required.'),

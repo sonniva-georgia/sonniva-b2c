@@ -24,7 +24,8 @@ class RegisterCustomerRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'lastname' => ['required_if:user_type,individual', 'nullable', 'string', 'max:100'],
             'phone' => ['required', 'string', 'phone:GE'],
-            'tax_id' => ['required', 'string', 'max:50', Rule::unique(User::class, 'tax_id')],
+            'is_foreign_resident' => ['sometimes', 'boolean'],
+            'tax_id' => ['required', 'string', ...User::taxIdRules($this->input('user_type'), $this->boolean('is_foreign_resident')), Rule::unique(User::class, 'tax_id')],
             'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'address' => ['required', 'string', 'max:100'],
         ];

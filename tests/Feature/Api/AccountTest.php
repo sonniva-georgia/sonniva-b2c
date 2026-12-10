@@ -26,17 +26,17 @@ function validAccountPayload(User $user, array $overrides = []): array
 it('clears the last name when a user becomes a legal entity through the API', function () {
     Queue::fake();
 
-    $user = User::factory()->create(['user_type' => 'individual', 'lastname' => 'Doe', 'tax_id' => '111', 'phone_country' => 'GE']);
+    $user = User::factory()->create(['user_type' => 'individual', 'lastname' => 'Doe', 'tax_id' => '01001000111', 'phone_country' => 'GE']);
     Sanctum::actingAs($user);
 
-    $this->putJson('/api/v1/account', validAccountPayload($user, ['user_type' => 'legal_entity']))->assertOk();
+    $this->putJson('/api/v1/account', validAccountPayload($user, ['user_type' => 'legal_entity', 'tax_id' => '405000111']))->assertOk();
 
     expect($user->fresh()->lastname)->toBeNull();
 });
 
 it('rejects an invalid or taken phone through the API', function (string $phone) {
     User::factory()->create(['phone' => '+995599112233', 'phone_country' => 'GE']);
-    $user = User::factory()->create(['tax_id' => '111', 'phone_country' => 'GE']);
+    $user = User::factory()->create(['tax_id' => '01001000111', 'phone_country' => 'GE']);
     Sanctum::actingAs($user);
 
     $this->putJson('/api/v1/account', validAccountPayload($user, ['phone' => $phone]))
@@ -50,7 +50,7 @@ it('rejects an invalid or taken phone through the API', function (string $phone)
 it('validates a foreign user\'s new phone against their own country', function () {
     Queue::fake();
 
-    $user = User::factory()->create(['tax_id' => '111', 'phone_country' => 'TR', 'phone' => '+905321234567']);
+    $user = User::factory()->create(['tax_id' => '01001000111', 'phone_country' => 'TR', 'phone' => '+905321234567']);
     Sanctum::actingAs($user);
 
     $this->putJson('/api/v1/account', validAccountPayload($user, ['phone' => '5321234568']))->assertOk();
@@ -63,7 +63,7 @@ it('validates a foreign user\'s new phone against their own country', function (
 it('lets a user with an old invalid phone save other fields through the API', function () {
     Queue::fake();
 
-    $user = User::factory()->create(['tax_id' => '111', 'phone_country' => 'GE']);
+    $user = User::factory()->create(['tax_id' => '01001000111', 'phone_country' => 'GE']);
     DB::table('users')->where('id', $user->id)->update(['phone' => '+995123456789']);
     Sanctum::actingAs($user->fresh());
 
@@ -75,7 +75,7 @@ it('lets a user with an old invalid phone save other fields through the API', fu
 it('does not send a city to BC through the API', function () {
     Queue::fake();
 
-    $user = User::factory()->create(['tax_id' => '111', 'phone_country' => 'GE']);
+    $user = User::factory()->create(['tax_id' => '01001000111', 'phone_country' => 'GE']);
     Sanctum::actingAs($user);
 
     $this->putJson('/api/v1/account', validAccountPayload($user))->assertOk();
@@ -86,7 +86,7 @@ it('does not send a city to BC through the API', function () {
 it('requires an address when updating a profile through the API', function (?string $address) {
     Queue::fake();
 
-    $user = User::factory()->create(['phone_country' => 'GE', 'tax_id' => '111', 'Address' => 'Old address']);
+    $user = User::factory()->create(['phone_country' => 'GE', 'tax_id' => '01001000111', 'Address' => 'Old address']);
     Sanctum::actingAs($user);
 
     $this->putJson('/api/v1/account', validAccountPayload($user, ['address' => $address]))
@@ -101,7 +101,7 @@ it('requires an address when updating a profile through the API', function (?str
 it('lets an admin account save through the API without an address', function () {
     Queue::fake();
 
-    $admin = User::factory()->create(['role' => 'admin', 'phone_country' => 'GE', 'tax_id' => '111', 'Address' => null]);
+    $admin = User::factory()->create(['role' => 'admin', 'phone_country' => 'GE', 'tax_id' => '01001000111', 'Address' => null]);
     Sanctum::actingAs($admin);
 
     $this->putJson('/api/v1/account', validAccountPayload($admin, ['address' => null]))->assertOk();
@@ -137,7 +137,7 @@ describe('update', function () {
     it('updates the profile fields', function () {
         Queue::fake();
 
-        $user = User::factory()->create(['tax_id' => '111', 'bc_customer_no' => null, 'phone_country' => 'GE']);
+        $user = User::factory()->create(['tax_id' => '01001000111', 'bc_customer_no' => null, 'phone_country' => 'GE']);
 
         Sanctum::actingAs($user);
 
@@ -150,7 +150,7 @@ describe('update', function () {
     it('blocks the update when the new tax id belongs to a different BC customer', function () {
         Queue::fake();
 
-        $user = User::factory()->create(['tax_id' => '111', 'bc_customer_no' => 'C001', 'phone_country' => 'GE']);
+        $user = User::factory()->create(['tax_id' => '01001000111', 'bc_customer_no' => 'C001', 'phone_country' => 'GE']);
 
         $this->mock(BusinessCentralService::class, function ($mock) {
             $mock->shouldReceive('getCustomer')->once()->andReturn([
@@ -160,18 +160,18 @@ describe('update', function () {
 
         Sanctum::actingAs($user);
 
-        $this->putJson('/api/v1/account', validAccountPayload($user, ['tax_id' => '222']))
+        $this->putJson('/api/v1/account', validAccountPayload($user, ['tax_id' => '01001000222']))
             ->assertStatus(422)
             ->assertJsonValidationErrors('tax_id');
 
-        expect($user->fresh()->tax_id)->toBe('111');
+        expect($user->fresh()->tax_id)->toBe('01001000111');
         Queue::assertNotPushed(UpdateBusinessCentralCustomer::class);
     });
 
     it('allows the update when the new tax id is not claimed by BC', function () {
         Queue::fake();
 
-        $user = User::factory()->create(['tax_id' => '111', 'bc_customer_no' => 'C001', 'phone_country' => 'GE']);
+        $user = User::factory()->create(['tax_id' => '01001000111', 'bc_customer_no' => 'C001', 'phone_country' => 'GE']);
 
         $this->mock(BusinessCentralService::class, function ($mock) {
             $mock->shouldReceive('getCustomer')->once()->andReturn(['value' => []]);
@@ -179,10 +179,10 @@ describe('update', function () {
 
         Sanctum::actingAs($user);
 
-        $this->putJson('/api/v1/account', validAccountPayload($user, ['tax_id' => '222']))
+        $this->putJson('/api/v1/account', validAccountPayload($user, ['tax_id' => '01001000222']))
             ->assertOk();
 
-        expect($user->fresh()->tax_id)->toBe('222');
+        expect($user->fresh()->tax_id)->toBe('01001000222');
         Queue::assertPushed(UpdateBusinessCentralCustomer::class);
     });
 
@@ -309,4 +309,15 @@ describe('destroy', function () {
 
         User::factory()->create(['phone' => $phone, 'phone_country' => 'GE']);
     });
+});
+
+it('rejects a tax id of the wrong length through the API', function () {
+    $user = User::factory()->create(['user_type' => 'individual', 'tax_id' => '01001000111', 'bc_customer_no' => null, 'phone_country' => 'GE']);
+    Sanctum::actingAs($user);
+
+    $this->putJson('/api/v1/account', validAccountPayload($user, ['tax_id' => '0100100022']))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('tax_id');
+
+    expect($user->fresh()->tax_id)->toBe('01001000111');
 });

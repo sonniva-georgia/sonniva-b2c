@@ -98,6 +98,20 @@ class User extends Authenticatable
         );
     }
 
+    /**
+     * Length rules for tax_id: 11-character personal ID, 9-character company ID, 7–20 for foreign residents.
+     *
+     * @return array<int, string>
+     */
+    public static function taxIdRules(?string $userType, bool $isForeignResident): array
+    {
+        if ($isForeignResident) {
+            return ['min:7', 'max:20'];
+        }
+
+        return ['size:'.($userType === 'individual' ? 11 : 9)];
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);

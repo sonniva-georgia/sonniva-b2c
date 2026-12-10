@@ -139,3 +139,39 @@ it('registers a legal entity without a lastname', function () {
 
     expect(User::where('tax_id', '405123456')->firstOrFail()->lastname)->toBeNull();
 });
+
+it('applies the registration tax id length rules', function (array $payload, bool $valid) {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $response = $this->actingAs($admin)->postJson(route('admin.customers.store'), [
+        'user_type' => 'individual',
+        'name' => 'Giorgi',
+        'lastname' => 'Kapanadze',
+        'phone' => '599123456',
+        'address' => 'Tbilisi, Rustaveli 1',
+        ...$payload,
+    ]);
+
+    $valid ? $response->assertCreated() : $response->assertJsonValidationErrors('tax_id');
+})->with([
+    'individual 10 chars' => [['tax_id' => '0100101234'], false],
+    'legal entity 11 chars' => [['user_type' => 'legal_entity', 'tax_id' => '01001012345'], false],
+    'foreign resident 10 chars' => [['is_foreign_resident' => true, 'tax_id' => '1234567890'], true],
+    'foreign resident 21 chars' => [['is_foreign_resident' => true, 'tax_id' => str_repeat('1', 21)], false],
+]);
+
+it('stores the foreign resident flag on an admin-registered customer', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->postJson(route('admin.customers.store'), [
+        'user_type' => 'individual',
+        'is_foreign_resident' => true,
+        'name' => 'John',
+        'lastname' => 'Smith',
+        'phone' => '599123456',
+        'tax_id' => 'AB1234567',
+        'address' => 'Tbilisi, Rustaveli 1',
+    ])->assertCreated();
+
+    expect(User::where('tax_id', 'AB1234567')->firstOrFail()->is_foreign_resident)->toBeTrue();
+});
