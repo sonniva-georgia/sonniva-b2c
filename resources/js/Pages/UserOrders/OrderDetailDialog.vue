@@ -3,7 +3,6 @@ import { ref } from 'vue';
 import { Link, useHttp } from '@inertiajs/vue3';
 import { useToast } from 'primevue/usetoast';
 import { useI18n } from 'vue-i18n';
-import { formatDiscount } from '@/utils/numberFormat.js';
 
 const { t } = useI18n();
 const toast = useToast();
@@ -215,19 +214,13 @@ function providerText(provider) {
                         <div class="flex items-end justify-between border-t border-gray-100 pt-2 mt-auto">
                             <div>
                                 <p class="text-xs text-gray-400 mb-0.5">{{ $t('orders.unitPrice') }}</p>
-                                <div v-if="data.wholesale_discount > 0" class="flex flex-col gap-0.5">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="line-through text-gray-400 text-xs">{{ (Number(data.unit_price) + Number(data.wholesale_discount) / data.quantity).toFixed(2) }} ₾</span>
-                                        <span class="font-medium text-emerald-600">{{ data.unit_price }} ₾</span>
-                                    </div>
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold w-fit">{{ $t('orders.wholesale') }}</span>
+                                <div v-if="data.wholesale_discount > 0" class="flex items-center gap-1.5">
+                                    <span class="line-through text-gray-400 text-xs">{{ (Number(data.unit_price) + Number(data.wholesale_discount) / data.quantity).toFixed(2) }} ₾</span>
+                                    <span class="font-medium text-emerald-600">{{ data.unit_price }} ₾</span>
                                 </div>
-                                <div v-else-if="data.discount > 0" class="flex flex-col gap-0.5">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="line-through text-gray-400 text-xs">{{ (Number(data.unit_price) / (1 - Number(data.discount) / 100)).toFixed(2) }} ₾</span>
-                                        <span class="font-medium text-red-600">{{ data.unit_price }} ₾</span>
-                                    </div>
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-100 text-red-600 font-semibold w-fit">-{{ formatDiscount(data.discount) }}%</span>
+                                <div v-else-if="data.discount > 0" class="flex items-center gap-1.5">
+                                    <span class="line-through text-gray-400 text-xs">{{ (Number(data.unit_price) / (1 - Number(data.discount) / 100)).toFixed(2) }} ₾</span>
+                                    <span class="font-medium text-red-600">{{ data.unit_price }} ₾</span>
                                 </div>
                                 <div v-else-if="data.fake_price > 0" class="flex items-center gap-1.5">
                                     <span class="line-through text-gray-400 text-xs">{{ Number(data.fake_price).toFixed(2) }} ₾</span>
