@@ -9,7 +9,7 @@ class RemoveCategoryDefaultDiscountSeeder extends Seeder
 {
     public function run(): void
     {
-        $items = fn () => Item::withTrashed()->whereIn('category_code', Item::NO_DEFAULT_DISCOUNT_CATEGORY_CODES);
+        $items = fn () => Item::withTrashed()->whereIn('category_code', Item::noDefaultDiscountCategoryCodes());
 
         $retail = $items()
             ->where('discount', Item::DEFAULT_DISCOUNT)

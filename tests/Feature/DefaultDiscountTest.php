@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use Database\Seeders\DefaultDiscountSeeder;
@@ -101,6 +102,23 @@ it('removes the default discount from excluded categories and keeps manual ones'
         ->and(Item::withTrashed()->find($trashed->id)->discount)->toBeNull()
         ->and((float) $otherCategory->fresh()->discount)->toBe(5.0)
         ->and($otherCategory->fresh()->online_only_discount)->toBeTrue();
+});
+
+it('removes the default discount from every subcategory of an excluded main category', function () {
+    foreach ([['1500', null, 1], ['1501', '1500', 2], ['1501-01', '1501', 3], ['1100', null, 1]] as [$code, $parent, $level]) {
+        Category::forceCreate(['code' => $code, 'name' => $code, 'slug' => 'category-'.$code, 'parent_id' => $parent, 'level' => $level]);
+    }
+
+    $nested = makeDiscountItem(['category_code' => '1501-01', 'discount' => 5, 'online_only_discount' => true, 'wholesale_discount_percent' => 5]);
+    $otherCategory = makeDiscountItem(['category_code' => '1100', 'discount' => 5, 'online_only_discount' => true, 'wholesale_discount_percent' => 5]);
+
+    $this->seed(RemoveCategoryDefaultDiscountSeeder::class);
+
+    expect($nested->fresh()->discount)->toBeNull()
+        ->and($nested->fresh()->online_only_discount)->toBeFalse()
+        ->and($nested->fresh()->wholesale_discount_percent)->toBeNull()
+        ->and((float) $otherCategory->fresh()->discount)->toBe(5.0)
+        ->and((float) $otherCategory->fresh()->wholesale_discount_percent)->toBe(5.0);
 });
 
 it('keeps default discount items off the sales and managed discounts pages', function () {

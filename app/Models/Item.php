@@ -101,11 +101,25 @@ class Item extends Model
     const WHOLESALE_GATED_CATEGORY_CODES = ['1201-08'];
 
     /**
-     * Categories that never get the DEFAULT_DISCOUNT (retail + wholesale) on sync.
+     * Categories (with all their subcategories) that never get the DEFAULT_DISCOUNT (retail + wholesale).
      *
      * @var list<string>
      */
-    const NO_DEFAULT_DISCOUNT_CATEGORY_CODES = ['1300-01'];
+    const NO_DEFAULT_DISCOUNT_CATEGORY_CODES = ['1300-01', '1400', '1500', '1600', '1700'];
+
+    /**
+     * @return list<string>
+     */
+    public static function noDefaultDiscountCategoryCodes(): array
+    {
+        return once(fn () => Category::whereIn('code', self::NO_DEFAULT_DISCOUNT_CATEGORY_CODES)
+            ->get()
+            ->flatMap(fn (Category $category) => $category->descendantCodes())
+            ->merge(self::NO_DEFAULT_DISCOUNT_CATEGORY_CODES)
+            ->unique()
+            ->values()
+            ->all());
+    }
 
     public function wholesaleTierGated(bool $canViewWholesales): bool
     {

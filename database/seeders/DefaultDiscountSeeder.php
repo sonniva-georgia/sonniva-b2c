@@ -10,7 +10,7 @@ class DefaultDiscountSeeder extends Seeder
     public function run(): void
     {
         $items = fn () => Item::withTrashed()
-            ->where(fn ($query) => $query->whereNull('category_code')->orWhereNotIn('category_code', Item::NO_DEFAULT_DISCOUNT_CATEGORY_CODES));
+            ->where(fn ($query) => $query->whereNull('category_code')->orWhereNotIn('category_code', Item::noDefaultDiscountCategoryCodes()));
 
         $retail = $items()
             ->where(fn ($query) => $query->whereNull('discount')->orWhere('discount', 0))
