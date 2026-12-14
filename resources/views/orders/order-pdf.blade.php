@@ -115,26 +115,26 @@
         <table class="w-full text-sm">
             <thead>
                 <tr class="border-b border-gray-100 bg-gray-50">
-                    <th class="text-left px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">კოდი</th>
-                    <th class="w-16"></th>
-                    <th class="text-left px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">დასახელება</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">კოდი</th>
+                    <th class="w-20"></th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">დასახელება</th>
                     <th class="text-center px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">რაოდ.</th>
-                    <th class="text-left px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">სერვისი</th>
-                    <th class="text-right px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap w-32">ერთ. ფასი</th>
-                    <th class="text-right px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap w-32">ჯამი</th>
+                    <th class="text-left px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">სერვისი</th>
+                    <th class="text-right px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap w-32">ერთ. ფასი</th>
+                    <th class="text-right px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider whitespace-nowrap w-32">ჯამი</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($order->items as $orderItem)
                     <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} border-b border-gray-50">
-                        <td class="px-6 py-4 font-mono text-xs text-gray-400">{{ $orderItem->item->no }}</td>
+                        <td class="px-4 py-4 font-mono text-xs text-gray-400">{{ $orderItem->item->no }}</td>
                         <td class="px-2 py-2">
                             @php($imagePath = storage_path('app/public/items/'.($orderItem->item->images[0] ?? '')))
                             @if(is_file($imagePath))
-                                <img src="{{ $imagePath }}" alt="" class="size-12 object-contain">
+                                <img src="{{ $imagePath }}" alt="" style="width: 64px; height: 64px; max-width: none; object-fit: contain;">
                             @endif
                         </td>
-                        <td class="px-6 py-4 font-medium text-gray-800">
+                        <td class="px-4 py-4 font-medium text-gray-800">
                             {{ $orderItem->item->name }}
                         </td>
                         <td class="px-4 py-4 text-center text-gray-700">
@@ -145,13 +145,13 @@
                                 <span class="text-xs text-gray-400">{{ $orderItem->item->base_uom_desc }}</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-gray-600">
+                        <td class="px-4 py-4 text-gray-600">
                             @if($orderItem->with_service)
                                 <div class="text-xs">მონტაჟის სერვისი</div>
                                 <div class="text-xs text-gray-400">{{ number_format($orderItem->service_price, 2) }} ლარი</div>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-right text-gray-600 whitespace-nowrap">
+                        <td class="px-4 py-4 text-right text-gray-600 whitespace-nowrap">
                             @if($orderItem->wholesale_discount > 0)
                                 <div class="line-through text-gray-400 text-xs">{{ number_format($orderItem->unit_price + $orderItem->wholesale_discount / $orderItem->quantity, 2) }} ლარი</div>
                                 <div class="text-emerald-600 font-medium">{{ number_format($orderItem->unit_price, 2) }} ლარი</div>
@@ -162,18 +162,18 @@
                                 {{ number_format($orderItem->unit_price, 2) }} ლარი
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-right font-bold text-gray-900 whitespace-nowrap">{{ number_format($orderItem->subtotal, 2) }} ლარი</td>
+                        <td class="px-4 py-4 text-right font-bold text-gray-900 whitespace-nowrap">{{ number_format($orderItem->subtotal, 2) }} ლარი</td>
                     </tr>
                 @endforeach
                 @foreach($order->services as $orderService)
                     <tr class="bg-white border-b border-gray-50">
-                        <td class="px-6 py-4 font-mono text-xs text-gray-400">{{ $orderService->service->no }}</td>
+                        <td class="px-4 py-4 font-mono text-xs text-gray-400">{{ $orderService->service->no }}</td>
                         <td></td>
-                        <td class="px-6 py-4 font-medium text-gray-800">{{ $orderService->service->name }}</td>
+                        <td class="px-4 py-4 font-medium text-gray-800">{{ $orderService->service->name }}</td>
                         <td class="px-4 py-4 text-center text-gray-400">—</td>
-                        <td class="px-6 py-4 text-gray-400">—</td>
-                        <td class="px-6 py-4 text-right text-gray-400">—</td>
-                        <td class="px-6 py-4 text-right font-bold text-gray-900 whitespace-nowrap">{{ number_format($orderService->subtotal, 2) }} ლარი</td>
+                        <td class="px-4 py-4 text-gray-400">—</td>
+                        <td class="px-4 py-4 text-right text-gray-400">—</td>
+                        <td class="px-4 py-4 text-right font-bold text-gray-900 whitespace-nowrap">{{ number_format($orderService->subtotal, 2) }} ლარი</td>
                     </tr>
                 @endforeach
             </tbody>
