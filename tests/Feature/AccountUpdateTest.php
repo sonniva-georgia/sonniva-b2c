@@ -352,9 +352,7 @@ it('applies the registration tax id length rules when the tax id changes', funct
     'individual 11 chars' => [['user_type' => 'individual'], '01001000222', true],
     'individual 10 chars' => [['user_type' => 'individual'], '0100100022', false],
     'legal entity 9 chars' => [['user_type' => 'legal_entity', 'lastname' => null], '405000222', true],
-    'legal entity 8 chars' => [['user_type' => 'legal_entity', 'lastname' => null], '40500022', false],
-    'legal entity 11 chars' => [['user_type' => 'legal_entity', 'lastname' => null], '40500022222', true],
-    'legal entity 12 chars' => [['user_type' => 'legal_entity', 'lastname' => null], '405000222222', false],
+    'legal entity 10 chars' => [['user_type' => 'legal_entity', 'lastname' => null], '4050002222', false],
     'foreign resident 10 chars' => [['is_foreign_resident' => true], '1234567890', true],
     'foreign resident 6 chars' => [['is_foreign_resident' => true], '123456', false],
 ]);

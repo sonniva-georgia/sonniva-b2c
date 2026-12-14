@@ -277,7 +277,7 @@ async function saveCustomer() {
                         <label class="text-xs font-medium text-gray-600">
                             {{ form.user_type === 'individual' ? $t('auth.personalId') : $t('auth.identificationNumber') }} <span class="text-red-500">*</span>
                         </label>
-                        <InputText v-model="form.tax_id" :maxlength="form.is_foreign_resident ? 20 : 11" class="w-full" :class="{ 'p-invalid': formErrors.tax_id }" :placeholder="$t('customerPicker.idCodePlaceholder')" />
+                        <InputText v-model="form.tax_id" :maxlength="form.is_foreign_resident ? 20 : (form.user_type === 'individual' ? 11 : 9)" class="w-full" :class="{ 'p-invalid': formErrors.tax_id }" :placeholder="$t('customerPicker.idCodePlaceholder')" />
                         <small v-if="formErrors.tax_id" class="text-red-500 text-xs">{{ formErrors.tax_id[0] }}</small>
                     </div>
                 </div>
