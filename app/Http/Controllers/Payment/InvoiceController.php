@@ -38,7 +38,7 @@ class InvoiceController extends Controller
             return back()->withErrors(['message' => $e->getMessage()]);
         }
 
-        $this->generatePDF($result['order']->load('items', 'user', 'services.service'), $result['invoiceNo'], $result['payment']);
+        $this->generatePDF($result['order']->load('items.item', 'user', 'services.service'), $result['invoiceNo'], $result['payment']);
 
         return to_route('payment.invoice.success', ['invoice' => $result['invoiceNo']]);
     }

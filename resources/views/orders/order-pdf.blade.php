@@ -7,6 +7,7 @@
         @media print {
             body { background: white; }
             .avoid-break { page-break-inside: avoid; break-inside: avoid; }
+            tr { break-inside: avoid; }
         }
     </style>
     @vite('resources/css/app.css')
@@ -107,7 +108,7 @@
     </div>
 
     {{-- ── Items Table ── --}}
-    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden avoid-break">
+    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
         <div class="bg-brand-50 px-6 py-3 border-b border-brand-100">
             <h2 class="text-xs font-bold text-brand-500 uppercase tracking-wider">შეკვეთილი პროდუქტები</h2>
         </div>
@@ -115,6 +116,7 @@
             <thead>
                 <tr class="border-b border-gray-100 bg-gray-50">
                     <th class="text-left px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">კოდი</th>
+                    <th class="w-16"></th>
                     <th class="text-left px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">დასახელება</th>
                     <th class="text-center px-4 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">რაოდ.</th>
                     <th class="text-left px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">სერვისი</th>
@@ -126,6 +128,12 @@
                 @foreach($order->items as $orderItem)
                     <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} border-b border-gray-50">
                         <td class="px-6 py-4 font-mono text-xs text-gray-400">{{ $orderItem->item->no }}</td>
+                        <td class="px-2 py-2">
+                            @php($imagePath = storage_path('app/public/items/'.($orderItem->item->images[0] ?? '')))
+                            @if(is_file($imagePath))
+                                <img src="{{ $imagePath }}" alt="" class="size-12 object-contain">
+                            @endif
+                        </td>
                         <td class="px-6 py-4 font-medium text-gray-800">
                             {{ $orderItem->item->name }}
                         </td>
@@ -160,6 +168,7 @@
                 @foreach($order->services as $orderService)
                     <tr class="bg-white border-b border-gray-50">
                         <td class="px-6 py-4 font-mono text-xs text-gray-400">{{ $orderService->service->no }}</td>
+                        <td></td>
                         <td class="px-6 py-4 font-medium text-gray-800">{{ $orderService->service->name }}</td>
                         <td class="px-4 py-4 text-center text-gray-400">—</td>
                         <td class="px-6 py-4 text-gray-400">—</td>
