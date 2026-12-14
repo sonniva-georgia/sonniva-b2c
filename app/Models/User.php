@@ -99,7 +99,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Length rules for tax_id: 11-character personal ID, 9-character company ID, 7–20 for foreign residents.
+     * Length rules for tax_id: 11-character personal ID, 9–11 character company ID, 7–20 for foreign residents.
      *
      * @return array<int, string>
      */
@@ -109,7 +109,11 @@ class User extends Authenticatable
             return ['min:7', 'max:20'];
         }
 
-        return ['size:'.($userType === 'individual' ? 11 : 9)];
+        if ($userType === 'individual') {
+            return ['size:11'];
+        }
+
+        return ['min:9', 'max:11'];
     }
 
     public function orders(): HasMany

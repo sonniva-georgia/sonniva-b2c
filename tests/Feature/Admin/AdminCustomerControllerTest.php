@@ -155,7 +155,10 @@ it('applies the registration tax id length rules', function (array $payload, boo
     $valid ? $response->assertCreated() : $response->assertJsonValidationErrors('tax_id');
 })->with([
     'individual 10 chars' => [['tax_id' => '0100101234'], false],
-    'legal entity 11 chars' => [['user_type' => 'legal_entity', 'tax_id' => '01001012345'], false],
+    'legal entity 8 chars' => [['user_type' => 'legal_entity', 'tax_id' => '40512345'], false],
+    'legal entity 9 chars' => [['user_type' => 'legal_entity', 'tax_id' => '405123456'], true],
+    'legal entity 11 chars' => [['user_type' => 'legal_entity', 'tax_id' => '40512345678'], true],
+    'legal entity 12 chars' => [['user_type' => 'legal_entity', 'tax_id' => '405123456789'], false],
     'foreign resident 10 chars' => [['is_foreign_resident' => true, 'tax_id' => '1234567890'], true],
     'foreign resident 21 chars' => [['is_foreign_resident' => true, 'tax_id' => str_repeat('1', 21)], false],
 ]);
