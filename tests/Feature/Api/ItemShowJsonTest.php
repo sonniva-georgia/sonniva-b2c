@@ -3,6 +3,7 @@
 use App\Models\Item;
 use App\Models\StockNotification;
 use App\Models\User;
+use App\Services\BusinessCentralService;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 
@@ -101,4 +102,16 @@ it('does not report a subscription that has already been notified', function () 
     $this->getJson("/api/v1/item/{$item->id}")
         ->assertOk()
         ->assertJson(['isSubscribedToNotification' => false]);
+});
+
+it('returns the stock of each branch to a guest', function () {
+    $item = makeShowItem();
+
+    $this->mock(BusinessCentralService::class)
+        ->shouldReceive('calcInventory')->once()->with($item->no)
+        ->andReturn(['shop1Total' => 7, 'shop2Total' => 3]);
+
+    $this->getJson("/api/v1/item/{$item->id}/inventory")
+        ->assertOk()
+        ->assertExactJson(['shop1Total' => 7, 'shop2Total' => 3]);
 });

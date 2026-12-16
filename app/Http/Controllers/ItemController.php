@@ -10,6 +10,7 @@ use App\Models\Translation;
 use App\Models\User;
 use App\Services\BusinessCentralService;
 use App\Services\ItemPricingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\View;
@@ -236,6 +237,11 @@ class ItemController extends Controller
             'isOrderOnly' => $isOrderOnly,
             'offersCustomCut' => $offersCustomCut,
         ]);
+    }
+
+    public function inventory(Item $item, BusinessCentralService $bcService): JsonResponse
+    {
+        return response()->json($bcService->calcInventory($item->no));
     }
 
     private function offersCustomCutService(?Category $category): bool
