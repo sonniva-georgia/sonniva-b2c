@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Http;
 
 class BusinessCentralService
 {
+    /** The public price list. Every other list holds prices agreed with a single customer. */
+    public const PUBLIC_PRICE_LIST = 'NEW PRICE LIST';
+
     protected string $clientId;
 
     protected string $clientSecret;

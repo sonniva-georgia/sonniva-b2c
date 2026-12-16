@@ -60,7 +60,7 @@ class PriceListSeeder extends Seeder
 
         $url = config('bc.api_base_url').self::API_PATH.'?'.http_build_query([
             '$filter' => $filter,
-            '$select' => 'Asset_No,Unit_Price,Cust_Min_Quantity,PTE_Price_Group,Unit_of_Measure_Code',
+            '$select' => 'Price_List_Code,Asset_No,Unit_Price,Cust_Min_Quantity,PTE_Price_Group,Unit_of_Measure_Code',
         ]);
 
         $all = collect();
@@ -77,7 +77,7 @@ class PriceListSeeder extends Seeder
 
             $data = $response->json();
 
-            $mapped = collect($data['value'] ?? [])->map(fn ($line) => [
+            $mapped = collect($data['value'] ?? [])->where('Price_List_Code', BusinessCentralService::PUBLIC_PRICE_LIST)->map(fn ($line) => [
                 'assetNo' => $line['Asset_No'],
                 'price' => $line['Unit_Price'],
                 'custMinQuantity' => $line['Cust_Min_Quantity'],

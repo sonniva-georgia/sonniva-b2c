@@ -49,6 +49,7 @@ class ScannerController extends Controller
     private function visiblePrices(array $prices, ?User $user): array
     {
         return collect($prices)
+            ->where('priceListCode', BusinessCentralService::PUBLIC_PRICE_LIST)
             ->filter(fn (array $price) => match ($price['priceGroup'] ?? 'Retail') {
                 'Retail' => true,
                 'VIP' => (bool) $user?->can_view_vip,

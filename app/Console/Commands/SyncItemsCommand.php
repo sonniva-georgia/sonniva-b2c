@@ -189,7 +189,7 @@ class SyncItemsCommand extends Command
 
         $detailUrl = config('bc.api_base_url')."Production/api/smart/sonniva/v1.0/companies(dc29e11b-78aa-ee11-be38-000d3ab8f033)/itemsDetailed('{$item['no']}')"
             .'?$select=image1,image2,image3,image4,image5'
-            .'&$expand=itemUnitPrices($select=price,custMinQuantity,priceGroup)';
+            .'&$expand=itemUnitPrices($select=price,custMinQuantity,priceGroup,priceListCode)';
 
         $response = Http::withToken($token)
             ->timeout(180)
@@ -222,7 +222,10 @@ class SyncItemsCommand extends Command
                 'base_uom_desc' => $item['baseUOMDesc'] ?? null,
                 'unit_price' => $item['unitPrice'] ?? 0,
                 'min_qty_unit_price' => $item['minQtyUnitPrice'] ?? 0,
-                'prices' => $detailed['itemUnitPrices'] ?? [],
+                'prices' => collect($detailed['itemUnitPrices'] ?? [])
+                    ->where('priceListCode', BusinessCentralService::PUBLIC_PRICE_LIST)
+                    ->values()
+                    ->all(),
                 'images' => $images,
                 ...$this->localeColumns('name', $item['itemDescriptions'] ?? []),
                 ...$this->localeColumns('description', $item['itemReviews'] ?? []),

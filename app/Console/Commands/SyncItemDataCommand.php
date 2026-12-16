@@ -114,6 +114,7 @@ class SyncItemDataCommand extends Command
                 }
 
                 $structuredPrices = collect($detail['itemUnitPrices'] ?? [])
+                    ->where('priceListCode', BusinessCentralService::PUBLIC_PRICE_LIST)
                     ->map(fn ($entry) => [
                         'price' => $entry['price'],
                         'priceGroup' => $entry['priceGroup'],

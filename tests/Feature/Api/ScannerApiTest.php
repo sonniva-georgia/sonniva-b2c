@@ -12,9 +12,10 @@ function fakeScannedItem(?string $itemNo = 'SCAN001'): void
         $mock->shouldReceive('getScannedItemDetails')->andReturn([
             'description' => 'BC Description',
             'itemUnitPrices' => [
-                ['priceGroup' => 'Retail', 'price' => 50, 'custMinQuantity' => 0],
-                ['priceGroup' => 'Wholesales', 'price' => 40, 'custMinQuantity' => 10],
-                ['priceGroup' => 'VIP', 'price' => 30, 'custMinQuantity' => 0],
+                ['priceListCode' => 'NEW PRICE LIST', 'priceGroup' => 'Retail', 'price' => 50, 'custMinQuantity' => 0],
+                ['priceListCode' => 'NEW PRICE LIST', 'priceGroup' => 'Wholesales', 'price' => 40, 'custMinQuantity' => 10],
+                ['priceListCode' => 'NEW PRICE LIST', 'priceGroup' => 'VIP', 'price' => 30, 'custMinQuantity' => 0],
+                ['priceListCode' => 'S00051', 'priceGroup' => 'Retail', 'price' => 20, 'custMinQuantity' => 0],
             ],
         ]);
         $mock->shouldReceive('calcInventory')->andReturn(['shop1Total' => 7, 'shop2Total' => 3]);
