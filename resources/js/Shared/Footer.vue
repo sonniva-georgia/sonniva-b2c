@@ -12,17 +12,17 @@ const branches = [
 
         <div class="flex flex-col items-center gap-3">
             <div class="flex items-center gap-3">
-                <Link href="#" target="_blank" rel="noopener noreferrer">
+                <a href="https://www.linkedin.com/company/sonniva-georgia" target="_blank" rel="noopener noreferrer">
                     <i class="pi pi-linkedin text-lg lg:text-2xl text-[#0A66C2] inline-block scale-95"></i>
-                </Link>
+                </a>
 
-                <Link href="https://www.facebook.com/FurnituraSonniva" target="_blank" rel="noopener noreferrer">
+                <a href="https://www.facebook.com/FurnituraSonniva" target="_blank" rel="noopener noreferrer">
                     <i class="pi pi-facebook text-lg lg:text-2xl text-[#1877F2]"></i>
-                </Link>
+                </a>
 
-                <Link href="https://www.instagram.com/sonnivageorgia/" target="_blank" rel="noopener noreferrer">
+                <a href="https://www.instagram.com/sonnivageorgia/" target="_blank" rel="noopener noreferrer">
                     <i class="pi pi-instagram text-lg lg:text-2xl instagram-icon"></i>
-                </Link>
+                </a>
             </div>
         </div>
 
