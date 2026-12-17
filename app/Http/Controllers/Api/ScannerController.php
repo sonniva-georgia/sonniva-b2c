@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\BusinessCentralService;
+use App\Services\ItemPricingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class ScannerController extends Controller
 {
@@ -23,9 +25,10 @@ class ScannerController extends Controller
             return response()->json(['item' => null]);
         }
 
-        $details = $bcService->getScannedItemDetails($itemNo);
         $inventory = $bcService->calcInventory($itemNo);
-        $item = Item::where('no', $itemNo)->first(['id', 'name', ...Item::LOCALE_NAME_COLUMNS, 'images']);
+        $item = Item::where('no', $itemNo)->first();
+        $details = $item ? [] : $bcService->getScannedItemDetails($itemNo);
+        $prices = $item ? $this->shopPrices($item) : $this->bcPrices($details['itemUnitPrices'] ?? []);
 
         return response()->json([
             'item' => [
@@ -35,31 +38,77 @@ class ScannerController extends Controller
                 'image' => $item?->images[0] ?? null,
                 'shop1Inventory' => $inventory['shop1Total'],
                 'shop2Inventory' => $inventory['shop2Total'],
-                'prices' => $this->visiblePrices($details['itemUnitPrices'] ?? [], auth('sanctum')->user()),
+                'prices' => $this->visiblePrices($prices, auth('sanctum')->user()),
             ],
         ]);
     }
 
     /**
-     * Retail is public; other price groups follow the same user flags as the item page.
+     * The same prices the item page shows.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function shopPrices(Item $item): Collection
+    {
+        $onlineDiscountPercent = $item->online_only_discount && ItemPricingService::hasDiscount($item) ? (float) $item->discount : null;
+
+        $prices = ItemPricingService::tiers($item)->map(fn (array $tier) => [
+            'priceGroup' => $tier['priceGroup'],
+            'minQuantity' => $tier['custMinQuantity'] ?? 0.0,
+            'price' => $tier['price'],
+            'originalPrice' => $tier['priceGroup'] === 'Retail' && $tier['price'] < $tier['rawPrice'] ? $tier['rawPrice'] : null,
+            'onlineDiscountPercent' => $tier['priceGroup'] === 'Retail' ? $onlineDiscountPercent : null,
+            'uom' => $tier['uom'],
+        ]);
+
+        if ((float) $item->unit_price > 0) {
+            $prices->prepend([
+                'priceGroup' => 'Retail',
+                'minQuantity' => 0.0,
+                'price' => (float) ($item->discounted_price ?? $item->unit_price),
+                'originalPrice' => ItemPricingService::originalPrice($item),
+                'onlineDiscountPercent' => $onlineDiscountPercent,
+                'uom' => $item->base_uom_desc,
+            ]);
+        }
+
+        return $prices;
+    }
+
+    /**
+     * Prices of an item that isn't in the shop yet, straight from Business Central.
      *
      * @param  array<int, array<string, mixed>>  $prices
-     * @return array<int, array{priceGroup: string, minQuantity: float, price: float}>
+     * @return Collection<int, array<string, mixed>>
      */
-    private function visiblePrices(array $prices, ?User $user): array
+    private function bcPrices(array $prices): Collection
     {
         return collect($prices)
             ->where('priceListCode', BusinessCentralService::PUBLIC_PRICE_LIST)
-            ->filter(fn (array $price) => match ($price['priceGroup'] ?? 'Retail') {
-                'Retail' => true,
-                'VIP' => (bool) $user?->can_view_vip,
-                default => (bool) $user?->can_view_wholesales,
-            })
             ->map(fn (array $price) => [
                 'priceGroup' => $price['priceGroup'] ?? 'Retail',
                 'minQuantity' => (float) ($price['custMinQuantity'] ?? 0),
                 'price' => (float) ($price['price'] ?? 0),
-            ])
+                'originalPrice' => null,
+                'onlineDiscountPercent' => null,
+                'uom' => null,
+            ]);
+    }
+
+    /**
+     * Retail is public; other price groups follow the same user flags as the item page.
+     *
+     * @param  Collection<int, array<string, mixed>>  $prices
+     * @return array<int, array{priceGroup: string, minQuantity: float, price: float, originalPrice: ?float, onlineDiscountPercent: ?float, uom: ?string}>
+     */
+    private function visiblePrices(Collection $prices, ?User $user): array
+    {
+        return $prices
+            ->filter(fn (array $price) => match ($price['priceGroup']) {
+                'Retail' => true,
+                'VIP' => (bool) $user?->can_view_vip,
+                default => (bool) $user?->can_view_wholesales,
+            })
             ->values()
             ->all();
     }

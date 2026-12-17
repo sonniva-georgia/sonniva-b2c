@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Item;
+use Illuminate\Support\Collection;
 
 /**
  * Server-side port of resources/js/composables/usePricing.js — the tiered
@@ -142,6 +143,30 @@ class ItemPricingService
         };
 
         return [(float) $tier['price'], $percent];
+    }
+
+    /**
+     * Every tier listed on the item page, with its group's discount applied. A normal item's
+     * retail price is its own unit_price, so Retail tiers are listed for package items only.
+     *
+     * @return Collection<int, array{priceGroup: string, custMinQuantity: ?float, uom: ?string, price: float, rawPrice: float}>
+     */
+    public static function tiers(Item $item): Collection
+    {
+        return collect($item->prices ?? [])
+            ->filter(fn (array $tier) => self::isPackageItem($item) || ($tier['priceGroup'] ?? 'Retail') !== 'Retail')
+            ->map(function (array $tier) use ($item) {
+                [$price, $percent] = self::tierBase($item, $tier);
+
+                return [
+                    'priceGroup' => $tier['priceGroup'] ?? 'Retail',
+                    'custMinQuantity' => isset($tier['custMinQuantity']) ? (float) $tier['custMinQuantity'] : null,
+                    'uom' => $tier['UOM'] ?? null,
+                    'price' => $percent > 0 ? self::discountedLineTotal($price, 1, $percent) : $price,
+                    'rawPrice' => $price,
+                ];
+            })
+            ->values();
     }
 
     /**

@@ -262,37 +262,10 @@ class ItemController extends Controller
      */
     private function visibleTierPricing(Item $item, ?User $user): array
     {
-        $canViewVip = (bool) $user?->can_view_vip;
-        $canViewWholesales = (bool) $user?->can_view_wholesales;
-        $isPackageItem = (float) $item->unit_price === 0.0;
-
-        return collect($item->prices ?? [])
-            ->filter(function (array $price) use ($canViewVip, $canViewWholesales, $isPackageItem) {
-                $priceGroup = $price['priceGroup'] ?? 'Retail';
-
-                if ($priceGroup === 'Retail' && ! $isPackageItem) {
-                    return false;
-                }
-
-                return $priceGroup === 'VIP' ? $canViewVip : $canViewWholesales;
-            })
-            ->map(function (array $price) use ($item) {
-                $priceGroup = $price['priceGroup'] ?? 'Retail';
-                $percent = (float) match ($priceGroup) {
-                    'VIP' => $item->vip_discount_percent,
-                    'Wholesales' => $item->wholesale_discount_percent,
-                    default => $item->discount,
-                };
-                $rawPrice = (float) ($price['price'] ?? 0);
-
-                return [
-                    'priceGroup' => $priceGroup,
-                    'custMinQuantity' => isset($price['custMinQuantity']) ? (float) $price['custMinQuantity'] : null,
-                    'uom' => $price['UOM'] ?? null,
-                    'price' => $percent > 0 ? ItemPricingService::discountedLineTotal($rawPrice, 1, $percent) : $rawPrice,
-                    'rawPrice' => $rawPrice,
-                ];
-            })
+        return ItemPricingService::tiers($item)
+            ->filter(fn (array $tier) => $tier['priceGroup'] === 'VIP'
+                ? (bool) $user?->can_view_vip
+                : (bool) $user?->can_view_wholesales)
             ->values()
             ->all();
     }

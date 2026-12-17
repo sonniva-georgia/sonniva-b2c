@@ -80,6 +80,88 @@ it('links the scanned item to the shop item when it exists', function () {
         ->assertJsonPath('item.image', 'first.jpg');
 });
 
+it('shows the same retail price as the item page', function (array $pricing, float $price, ?float $originalPrice, ?float $onlineDiscountPercent) {
+    fakeScannedItem();
+    Item::create([
+        'no' => 'SCAN001',
+        'name' => 'Shop Name',
+        'slug' => 'shop-name',
+        'inventory' => 10,
+        'unit_price' => 100,
+        'online_only_discount' => false,
+        'prices' => [
+            ['priceGroup' => 'Retail', 'price' => 100, 'custMinQuantity' => 0],
+            ['priceGroup' => 'Wholesales', 'price' => 80, 'custMinQuantity' => 10],
+        ],
+        ...$pricing,
+    ]);
+
+    $prices = $this->getJson('/api/v1/scan?barcode=4860001')->assertOk()->json('item.prices');
+
+    expect($prices)->toHaveCount(1)
+        ->and($prices[0])->toEqual([
+            'priceGroup' => 'Retail',
+            'minQuantity' => 0,
+            'price' => $price,
+            'originalPrice' => $originalPrice,
+            'onlineDiscountPercent' => $onlineDiscountPercent,
+            'uom' => null,
+        ]);
+})->with([
+    'plain' => [[], 100, null, null],
+    'discount' => [['discount' => 10], 90, 100, null],
+    'online only discount' => [['discount' => 10, 'online_only_discount' => true], 90, 100, 10],
+    'increased price' => [['unit_price_override' => 150], 150, null, null],
+    'increased price with discount' => [['unit_price_override' => 150, 'discount' => 10], 135, 150, null],
+    'fake price' => [['fake_price' => 130], 100, 130, null],
+    'fake price with discount' => [['fake_price' => 200, 'discount' => 40], 120, 200, null],
+]);
+
+it('discounts the wholesale and VIP prices of a shop item', function () {
+    fakeScannedItem();
+    Item::create([
+        'no' => 'SCAN001',
+        'name' => 'Shop Name',
+        'slug' => 'shop-name',
+        'inventory' => 10,
+        'unit_price' => 100,
+        'wholesale_discount_percent' => 10,
+        'vip_discount_percent' => 20,
+        'prices' => [
+            ['priceGroup' => 'Retail', 'price' => 100, 'custMinQuantity' => 0],
+            ['priceGroup' => 'Wholesales', 'price' => 80, 'custMinQuantity' => 10],
+            ['priceGroup' => 'VIP', 'price' => 70, 'custMinQuantity' => 20],
+        ],
+    ]);
+    Sanctum::actingAs(User::factory()->create(['can_view_wholesales' => true, 'can_view_vip' => true]));
+
+    $prices = $this->getJson('/api/v1/scan?barcode=4860001')->json('item.prices');
+
+    expect(array_column($prices, 'price', 'priceGroup'))->toEqual(['Retail' => 100, 'Wholesales' => 72, 'VIP' => 56]);
+});
+
+it('shows a guest every pack price of a package item', function () {
+    fakeScannedItem();
+    Item::create([
+        'no' => 'SCAN001',
+        'name' => 'Shop Name',
+        'slug' => 'shop-name',
+        'inventory' => 10,
+        'unit_price' => 0,
+        'discount' => 10,
+        'prices' => [
+            ['priceGroup' => 'Retail', 'price' => 10, 'custMinQuantity' => 0, 'UOM' => 'ც50'],
+            ['priceGroup' => 'Retail', 'price' => 50, 'custMinQuantity' => 0, 'UOM' => 'ც500'],
+            ['priceGroup' => 'Wholesales', 'price' => 8, 'custMinQuantity' => 10, 'UOM' => 'ც50'],
+        ],
+    ]);
+
+    $prices = $this->getJson('/api/v1/scan?barcode=4860001')->json('item.prices');
+
+    expect(array_column($prices, 'price', 'uom'))->toEqual(['ც50' => 9, 'ც500' => 45])
+        ->and(array_column($prices, 'originalPrice'))->toEqual([10, 50]);
+});
+
 it('returns a null item for an unknown barcode', function () {
     fakeScannedItem(null);
 
