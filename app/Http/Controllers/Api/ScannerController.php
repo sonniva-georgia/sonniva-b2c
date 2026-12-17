@@ -27,6 +27,12 @@ class ScannerController extends Controller
 
         $inventory = $bcService->calcInventory($itemNo);
         $item = Item::where('no', $itemNo)->first();
+
+        // Consultants see the Business Central price, not the increased one.
+        if ($item && auth('sanctum')->user()?->role === 'member') {
+            $item->unit_price_override = null;
+        }
+
         $details = $item ? [] : $bcService->getScannedItemDetails($itemNo);
         $prices = $item ? $this->shopPrices($item) : $this->bcPrices($details['itemUnitPrices'] ?? []);
 
