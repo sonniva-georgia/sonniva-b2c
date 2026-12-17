@@ -56,6 +56,15 @@ const { isPackageItem, prices, displayPrice, hasDiscount, originalPrice } = useP
 const selectedEntry = ref(null)
 watch(prices, (val) => { selectedEntry.value = val[0] ?? null }, { immediate: true })
 
+const page = usePage()
+
+// The main price above is the only retail price of a normal item, Retail rows matter only for packages.
+const tierPrices = computed(() => (props.item.prices ?? []).filter(price => {
+    if (price.priceGroup === 'VIP') return page.props.user?.can_view_vip
+    if (price.priceGroup !== 'Wholesales' && !isPackageItem.value) return false
+    return page.props.user?.can_view_wholesales
+}))
+
 /* ---------------- Quantity ---------------- */
 const quantity = ref(1)
 
@@ -256,11 +265,11 @@ const ogImage = computed(() => {
                         </button>
                     </template>
 
-                    <template v-for="price in item.prices" :key="price.id">
-                        <div v-if="(price.priceGroup === 'VIP' && $page.props.user?.can_view_vip) || (price.priceGroup !== 'VIP' && $page.props.user?.can_view_wholesales)" class="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 mb-2 hover:border-brand-200 hover:bg-brand-50/30 transition-all duration-150">
+                    <template v-for="(price, index) in tierPrices" :key="index">
+                        <div class="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 mb-2 hover:border-brand-200 hover:bg-brand-50/30 transition-all duration-150">
                             <div class="flex-1">
                                 <p class="text-sm font-semibold text-gray-800 mb-1">
-                                    {{ price.priceGroup === 'VIP' ? 'VIP' : price.priceGroup === 'Wholesales' ? $t('item.wholesale') : (item?.unit_price === '0.00' ? $t('item.pack') : $t('item.retail'))}}
+                                    {{ price.priceGroup === 'VIP' ? 'VIP' : price.priceGroup === 'Wholesales' ? $t('item.wholesale') : $t('item.pack') }}
                                 </p>
                                 <div v-if="price.custMinQuantity > 0" class="flex items-center gap-1.5">
                                     <p class="text-sm text-gray-500">

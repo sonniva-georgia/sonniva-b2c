@@ -264,10 +264,15 @@ class ItemController extends Controller
     {
         $canViewVip = (bool) $user?->can_view_vip;
         $canViewWholesales = (bool) $user?->can_view_wholesales;
+        $isPackageItem = (float) $item->unit_price === 0.0;
 
         return collect($item->prices ?? [])
-            ->filter(function (array $price) use ($canViewVip, $canViewWholesales) {
+            ->filter(function (array $price) use ($canViewVip, $canViewWholesales, $isPackageItem) {
                 $priceGroup = $price['priceGroup'] ?? 'Retail';
+
+                if ($priceGroup === 'Retail' && ! $isPackageItem) {
+                    return false;
+                }
 
                 return $priceGroup === 'VIP' ? $canViewVip : $canViewWholesales;
             })

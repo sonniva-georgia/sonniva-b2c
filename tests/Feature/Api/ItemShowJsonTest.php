@@ -80,6 +80,28 @@ it('only unlocks VIP/wholesale tier pricing panels for a privileged user', funct
         ->assertJsonPath('tierPricing.0.price', 24); // 30 * 0.8
 });
 
+it('does not list a retail tier for an item with its own unit price', function (array $pricing) {
+    $item = makeShowItem([
+        'unit_price' => 99,
+        'prices' => [
+            ['priceGroup' => 'Retail', 'price' => 99, 'custMinQuantity' => 0],
+            ['priceGroup' => 'Wholesales', 'price' => 80, 'custMinQuantity' => 5],
+            ['priceGroup' => 'VIP', 'price' => 70, 'custMinQuantity' => 10],
+        ],
+        ...$pricing,
+    ]);
+    Sanctum::actingAs(User::factory()->create(['can_view_wholesales' => true, 'can_view_vip' => true]));
+
+    $tiers = $this->getJson("/api/v1/item/{$item->id}")->assertOk()->json('tierPricing');
+
+    expect(array_column($tiers, 'priceGroup'))->toBe(['Wholesales', 'VIP']);
+})->with([
+    'plain' => [[]],
+    'discount' => [['discount' => 10]],
+    'fake price' => [['fake_price' => 149, 'discount' => 40]],
+    'increased price' => [['unit_price_override' => 120]],
+]);
+
 it('reports an active (not yet notified) stock notification subscription', function () {
     $item = makeShowItem(['inventory' => 0]);
     $user = User::factory()->create();
