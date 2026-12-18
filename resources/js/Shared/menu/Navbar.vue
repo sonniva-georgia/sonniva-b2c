@@ -62,7 +62,7 @@ const openSearch = async () => {
 
                             <!-- Center: logo -->
                             <Link :href="route('home')">
-                                <img src="/logo/logo3.png" alt="logo" class="w-16 object-cover">
+                                <img src="/logo/festive-logo.webp" alt="logo" class="w-20 object-contain">
                             </Link>
                         </div>
 
@@ -88,7 +88,7 @@ const openSearch = async () => {
                     <SmallDeviceMegaMenu :categories="categories" />
 
                     <Link :href="route('home')" class="hidden lg:flex items-center">
-                        <img src="/logo/logo3.png" alt="logo" class="w-20 h-full object-cover">
+                        <img src="/logo/festive-logo.webp" alt="logo" class="w-24 h-full object-contain">
                     </Link>
 
                     <div class="hidden lg:flex flex-4">
