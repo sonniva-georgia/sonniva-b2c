@@ -25,11 +25,12 @@ class ScannerController extends Controller
             return response()->json(['item' => null]);
         }
 
-        $inventory = $bcService->calcInventory($itemNo);
+        $user = auth('sanctum')->user();
+        $inventory = $user ? $bcService->calcInventory($itemNo) : null;
         $item = Item::where('no', $itemNo)->first();
 
         // Consultants see the Business Central price, not the increased one.
-        if ($item && auth('sanctum')->user()?->role === 'member') {
+        if ($item && $user?->role === 'member') {
             $item->unit_price_override = null;
         }
 
@@ -42,9 +43,9 @@ class ScannerController extends Controller
                 'id' => $item?->id,
                 'name' => $item?->name ?? ($details['description'] ?? ''),
                 'image' => $item?->images[0] ?? null,
-                'shop1Inventory' => $inventory['shop1Total'],
-                'shop2Inventory' => $inventory['shop2Total'],
-                'prices' => $this->visiblePrices($prices, auth('sanctum')->user()),
+                'shop1Inventory' => $inventory['shop1Total'] ?? null,
+                'shop2Inventory' => $inventory['shop2Total'] ?? null,
+                'prices' => $this->visiblePrices($prices, $user),
             ],
         ]);
     }

@@ -27,7 +27,7 @@ function scannedPriceGroups($response): array
     return collect($response->json('item.prices'))->pluck('priceGroup')->all();
 }
 
-it('shows a guest the inventory and retail price only', function () {
+it('shows a guest the retail price only, without the branch stock', function () {
     fakeScannedItem();
 
     $response = $this->getJson('/api/v1/scan?barcode=4860001')
@@ -35,17 +35,21 @@ it('shows a guest the inventory and retail price only', function () {
         ->assertJsonPath('item.no', 'SCAN001')
         ->assertJsonPath('item.name', 'BC Description')
         ->assertJsonPath('item.id', null)
-        ->assertJsonPath('item.shop1Inventory', 7)
-        ->assertJsonPath('item.shop2Inventory', 3);
+        ->assertJsonPath('item.shop1Inventory', null)
+        ->assertJsonPath('item.shop2Inventory', null);
 
     expect(scannedPriceGroups($response))->toBe(['Retail']);
 });
 
-it('shows a regular user the retail price only', function () {
+it('shows a regular user the branch stock and the retail price only', function () {
     fakeScannedItem();
     Sanctum::actingAs(User::factory()->create());
 
-    expect(scannedPriceGroups($this->getJson('/api/v1/scan?barcode=4860001')))->toBe(['Retail']);
+    $response = $this->getJson('/api/v1/scan?barcode=4860001')
+        ->assertJsonPath('item.shop1Inventory', 7)
+        ->assertJsonPath('item.shop2Inventory', 3);
+
+    expect(scannedPriceGroups($response))->toBe(['Retail']);
 });
 
 it('shows a wholesale user every price group except VIP', function () {

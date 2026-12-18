@@ -220,7 +220,7 @@ const ogImage = computed(() => {
                         </div>
                     </div>
 
-                    <Deferred data="inventory">
+                    <Deferred v-if="page.props.user" data="inventory">
                         <template #fallback>
                             <div class="flex items-center gap-3 mt-4 mb-6">
                                 <div class="flex-1 h-[52px] bg-gray-100 rounded-2xl animate-pulse" />
@@ -247,6 +247,15 @@ const ogImage = computed(() => {
                             </div>
                         </template>
                     </Deferred>
+                    <Link
+                        v-else
+                        :href="route('login')"
+                        class="flex items-center gap-3 mt-4 mb-6 bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm text-gray-600 hover:border-brand-200 hover:text-gray-900 transition-colors"
+                    >
+                        <i class="pi pi-lock text-brand-500" aria-hidden="true"></i>
+                        <span class="flex-1">{{ $t('item.branchStockLogin') }}</span>
+                        <i class="pi pi-chevron-right text-xs text-gray-400" aria-hidden="true"></i>
+                    </Link>
 
                     <template v-if="offersCustomCut">
                         <div class="mb-6 bg-brand-50/40 border border-brand-100 rounded-2xl px-4 py-3">

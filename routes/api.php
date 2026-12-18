@@ -70,8 +70,6 @@ Route::prefix('v1')->middleware(SetApiLocale::class)->group(function () {
     // Binds by id (not slug), public (no auth:sanctum middleware).
     Route::get('/item/{item}', [ItemController::class, 'show'])->name('api.items.show');
 
-    Route::get('/item/{item}/inventory', [ItemController::class, 'inventory'])->middleware('throttle:60,1')->name('api.items.inventory');
-
     Route::get('/sales', [SalesController::class, 'index'])->name('api.sales.index');
 
     Route::get('/liquidation', [LiquidationController::class, 'index'])->name('api.liquidation.index');
@@ -109,6 +107,8 @@ Route::prefix('v1')->middleware(SetApiLocale::class)->group(function () {
         Route::put('cart/{item}', [CartController::class, 'update'])->name('api.cart.update');
         Route::delete('cart/{item}', [CartController::class, 'remove'])->name('api.cart.remove');
         Route::post('cart/{item}/toggle-service', [CartController::class, 'toggleService'])->name('api.cart.toggle-service');
+
+        Route::get('item/{item}/inventory', [ItemController::class, 'inventory'])->middleware('throttle:60,1')->name('api.items.inventory');
 
         // ── Stock notifications ─────────────────────────────────────────────
         Route::post('items/{item}/notify', [StockNotificationController::class, 'subscribe'])->name('api.items.notify.subscribe');

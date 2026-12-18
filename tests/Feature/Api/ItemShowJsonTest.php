@@ -126,7 +126,35 @@ it('does not report a subscription that has already been notified', function () 
         ->assertJson(['isSubscribedToNotification' => false]);
 });
 
-it('returns the stock of each branch to a guest', function () {
+it('does not return the stock of each branch to a guest', function () {
+    $item = makeShowItem();
+
+    $this->mock(BusinessCentralService::class)->shouldNotReceive('calcInventory');
+
+    $this->getJson("/api/v1/item/{$item->id}/inventory")->assertUnauthorized();
+});
+
+it('defers the stock of each branch on the item page only for a logged-in user', function () {
+    $item = makeShowItem();
+
+    $this->get(route('items.show', $item))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('inventory', null));
+
+    $this->mock(BusinessCentralService::class)
+        ->shouldReceive('calcInventory')->once()->with($item->no)
+        ->andReturn(['shop1Total' => 7, 'shop2Total' => 3]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('items.show', $item))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->missing('inventory')
+            ->loadDeferredProps(fn ($reload) => $reload->where('inventory.shop1Total', 7)->where('inventory.shop2Total', 3)));
+});
+
+it('returns the stock of each branch to a logged-in user', function () {
+    Sanctum::actingAs(User::factory()->create());
     $item = makeShowItem();
 
     $this->mock(BusinessCentralService::class)

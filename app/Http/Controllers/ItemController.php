@@ -220,7 +220,7 @@ class ItemController extends Controller
             ]);
         }
 
-        $inventory = Inertia::defer(fn () => $bcService->calcInventory($item->no));
+        $inventory = $authUser ? Inertia::defer(fn () => $bcService->calcInventory($item->no)) : null;
 
         $breadcrumbs = $this->buildBreadcrumbs($item);
 
