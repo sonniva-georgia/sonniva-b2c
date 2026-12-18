@@ -33,27 +33,30 @@ defineProps({
         <meta property="og:image" :content="`${$page.props.ziggy.url}/logo/logo.png`" />
     </Head>
 
-    <div class="relative flex gap-x-4 pt-4">
+    <div class="relative space-y-4">
         <HolidayWinterEdges />
-        <LargeDeviceMegaMenu class="hidden lg:flex" :categories="categories"/>
-        <div class="flex-1 min-w-0 rounded-lg">
-            <MegaMenuRightPanel/>
+
+        <div class="flex gap-x-4 pt-4">
+            <LargeDeviceMegaMenu class="hidden lg:flex" :categories="categories"/>
+            <div class="flex-1 min-w-0 rounded-lg">
+                <MegaMenuRightPanel/>
+            </div>
         </div>
-    </div>
 
-    <div class="flex flex-col">
-        <HomeSection
-            v-for="section in homeSections"
-            :key="section.id"
-            :section="section"
-        />
+        <div class="flex flex-col">
+            <HomeSection
+                v-for="section in homeSections"
+                :key="section.id"
+                :section="section"
+            />
 
-        <SwiperCarousel
-            v-for="carousel in carouselItems"
-            :key="carousel.title"
-            :title="carousel.title"
-            :items="carousel.items"
-            :mousewheel="false"
-        />
+            <SwiperCarousel
+                v-for="carousel in carouselItems"
+                :key="carousel.title"
+                :title="carousel.title"
+                :items="carousel.items"
+                :mousewheel="false"
+            />
+        </div>
     </div>
 </template>
