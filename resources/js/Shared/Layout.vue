@@ -3,7 +3,8 @@ import Footer from "./Footer.vue";
 import {router, usePage} from "@inertiajs/vue3";
 import {computed, onMounted} from "vue";
 import Navbar from '@/Shared/menu/Navbar.vue';
-import NavSubmenu from '@/Shared/menu/NavSubmenu.vue';
+import HolidayNavSubmenu from '@/Shared/holiday/HolidayNavSubmenu.vue';
+import HolidaySnow from '@/Shared/holiday/HolidaySnow.vue';
 import ContactButtons from '../Pages/Contact/ContactButtons.vue';
 
 const page = usePage();
@@ -14,7 +15,7 @@ const isAuthenticated = computed(() => page.props.isLoggedIn);
 <template>
     <div class="body-content flex flex-col min-h-screen">
         <Navbar />
-        <NavSubmenu />
+        <HolidayNavSubmenu />
 
         <main class="flex-1 w-full lg:max-w-10/12 mx-auto space-y-4 mb-4">
             <slot />
@@ -25,6 +26,8 @@ const isAuthenticated = computed(() => page.props.isLoggedIn);
         <Toast position="top-right" />
 
         <Footer />
+
+        <HolidaySnow />
     </div>
 </template>
 

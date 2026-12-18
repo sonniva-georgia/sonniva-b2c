@@ -4,6 +4,7 @@ import LargeDeviceMegaMenu from '@/Shared/menu/LargeDeviceMegaMenu.vue';
 import MegaMenuRightPanel from '@/Shared/components/MegaMenuRightPanel.vue';
 import SwiperCarousel from '@/Shared/components/SwiperCarousel.vue';
 import HomeSection from '@/Shared/components/HomeSection.vue';
+import HolidayWinterEdges from '@/Shared/holiday/HolidayWinterEdges.vue';
 
 const page = usePage();
 const categories = page.props.categories ?? [];
@@ -32,7 +33,8 @@ defineProps({
         <meta property="og:image" :content="`${$page.props.ziggy.url}/logo/logo.png`" />
     </Head>
 
-    <div class="flex gap-x-4 mt-4">
+    <div class="relative flex gap-x-4 pt-4">
+        <HolidayWinterEdges />
         <LargeDeviceMegaMenu class="hidden lg:flex" :categories="categories"/>
         <div class="flex-1 min-w-0 rounded-lg">
             <MegaMenuRightPanel/>
