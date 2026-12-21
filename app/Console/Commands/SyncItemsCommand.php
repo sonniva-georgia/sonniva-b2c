@@ -33,7 +33,7 @@ class SyncItemsCommand extends Command
 
         $startedAt = now();
 
-        $token = $this->bc->getAccessToken();
+        $token = $this->bc->getAccessToken(forceRefresh: true);
         $tokenFetchedAt = now();
 
         $no = $this->argument('no');
@@ -51,8 +51,8 @@ class SyncItemsCommand extends Command
 
             $isNew = ! Item::where('no', $no)->exists();
 
-            if ($isNew && ! $this->findArrivedItemNos($token, $tokenFetchedAt, [$no])) {
-                $this->info("Item {$no} has no item ledger entries yet, so it hasn't arrived in the warehouse. Skipping.");
+            if ($isNew && ! $this->findArrivedItemNos($token, $tokenFetchedAt, collect([$item]))) {
+                $this->info("Item {$no} has no stock and no item ledger entries yet, so it hasn't arrived in the warehouse. Skipping.");
 
                 return self::SUCCESS;
             }
@@ -97,15 +97,15 @@ class SyncItemsCommand extends Command
 
     private function importNewItems(string &$token, Carbon &$tokenFetchedAt): int
     {
-        $newItemNos = $this->findNewItemNos($token, $tokenFetchedAt);
+        $newItems = $this->findNewItems($token, $tokenFetchedAt);
 
-        $this->info('Found '.count($newItemNos).' new items.');
+        $this->info("Found {$newItems->count()} new items.");
 
         $failed = 0;
 
-        foreach (array_chunk($newItemNos, 30) as $chunk) {
+        foreach ($newItems->chunk(30) as $chunk) {
             $arrivedNos = $this->findArrivedItemNos($token, $tokenFetchedAt, $chunk);
-            $notArrivedNos = array_diff($chunk, $arrivedNos);
+            $notArrivedNos = array_diff($chunk->pluck('no')->all(), $arrivedNos);
 
             if ($notArrivedNos) {
                 $this->info('  → Skipping items not yet in the warehouse: '.implode(', ', $notArrivedNos));
@@ -132,38 +132,46 @@ class SyncItemsCommand extends Command
     /**
      * Soft-deleted items count as new, so they get restored when they're back in BC.
      *
-     * @return array<int, string>
+     * @return Collection<int, array{no: string, itemCategoryCode: string, inventory: int|float}>
      */
-    private function findNewItemNos(string &$token, Carbon &$tokenFetchedAt): array
+    private function findNewItems(string &$token, Carbon &$tokenFetchedAt): Collection
     {
         $leafCodes = Category::whereIn('level', self::LEAF_LEVELS)->pluck('code')->flip();
         $existingNos = Item::pluck('no')->flip();
 
-        $url = config('bc.api_base_url').self::ITEMS_URL.'?$select=no,itemCategoryCode';
+        $url = config('bc.api_base_url').self::ITEMS_URL.'?$select=no,itemCategoryCode,inventory';
 
         return $this->fetchAllPages($token, $tokenFetchedAt, $url)
             ->filter(fn (array $item) => ! $existingNos->has($item['no'])
-                && $leafCodes->has(trim($item['itemCategoryCode'] ?? '')))
-            ->pluck('no')
-            ->all();
+                && $leafCodes->has(trim($item['itemCategoryCode'] ?? '')));
     }
 
     /**
-     * Items registered in BC but not yet received have no item ledger entries.
+     * An item has arrived when it is in stock or has item ledger entries.
      *
-     * @param  array<int, string>  $nos
+     * @param  Collection<int, array{no: string, inventory: int|float}>  $items
      * @return array<int, string>
      */
-    private function findArrivedItemNos(string &$token, Carbon &$tokenFetchedAt, array $nos): array
+    private function findArrivedItemNos(string &$token, Carbon &$tokenFetchedAt, Collection $items): array
     {
+        [$inStock, $outOfStock] = $items->partition(fn (array $item) => ($item['inventory'] ?? 0) > 0);
+
+        $inStockNos = $inStock->pluck('no')->all();
+
+        if ($outOfStock->isEmpty()) {
+            return $inStockNos;
+        }
+
+        $outOfStockNos = $outOfStock->pluck('no');
+
         $url = config('bc.api_base_url').self::LEDGER_URL.'?'.http_build_query([
             '$select' => 'Item_No',
-            '$filter' => collect($nos)->map(fn (string $no) => "Item_No eq '{$no}'")->implode(' or '),
+            '$filter' => $outOfStockNos->map(fn (string $no) => "Item_No eq '{$no}'")->implode(' or '),
         ], encoding_type: PHP_QUERY_RFC3986);
 
-        $ledgerNos = $this->fetchAllPages($token, $tokenFetchedAt, $url)->pluck('Item_No')->unique();
+        $ledgerNos = $this->fetchAllPages($token, $tokenFetchedAt, $url)->pluck('Item_No');
 
-        return array_values(array_filter($nos, fn (string $no) => $ledgerNos->contains($no)));
+        return [...$inStockNos, ...$outOfStockNos->intersect($ledgerNos)];
     }
 
     /**
@@ -172,7 +180,7 @@ class SyncItemsCommand extends Command
      */
     private function processItem(array $item, string &$token, Carbon &$tokenFetchedAt): void
     {
-        if (now()->diffInMinutes($tokenFetchedAt) >= 55) {
+        if ($tokenFetchedAt->diffInMinutes(now()) >= 55) {
             $this->info('Token expiring, refreshing...');
             $token = $this->bc->getAccessToken(forceRefresh: true);
             $tokenFetchedAt = now();
@@ -304,7 +312,7 @@ class SyncItemsCommand extends Command
         $all = collect();
 
         do {
-            if (now()->diffInMinutes($tokenFetchedAt) >= 55) {
+            if ($tokenFetchedAt->diffInMinutes(now()) >= 55) {
                 $token = $this->bc->getAccessToken(forceRefresh: true);
                 $tokenFetchedAt = now();
             }

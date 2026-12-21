@@ -22,7 +22,7 @@ class SyncItemDataCommand extends Command
         $startedAt = now();
         $this->info('Starting item data sync...');
 
-        $token = $this->bc->getAccessToken();
+        $token = $this->bc->getAccessToken(forceRefresh: true);
         $tokenFetchedAt = now();
 
         $no = $this->argument('no');
@@ -37,7 +37,7 @@ class SyncItemDataCommand extends Command
         $items = collect();
 
         do {
-            if (now()->diffInMinutes($tokenFetchedAt) >= 55) {
+            if ($tokenFetchedAt->diffInMinutes(now()) >= 55) {
                 $token = $this->bc->getAccessToken(forceRefresh: true);
                 $tokenFetchedAt = now();
             }
@@ -86,7 +86,7 @@ class SyncItemDataCommand extends Command
         $updatedCount = 0;
 
         do {
-            if (now()->diffInMinutes($tokenFetchedAt) >= 55) {
+            if ($tokenFetchedAt->diffInMinutes(now()) >= 55) {
                 $token = $this->bc->getAccessToken(forceRefresh: true);
                 $tokenFetchedAt = now();
             }

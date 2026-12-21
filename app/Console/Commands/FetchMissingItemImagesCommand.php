@@ -33,12 +33,12 @@ class FetchMissingItemImagesCommand extends Command
             return self::SUCCESS;
         }
 
-        $token = $this->bc->getAccessToken();
+        $token = $this->bc->getAccessToken(forceRefresh: true);
         $tokenFetchedAt = now();
         $updated = 0;
 
         foreach ($items as $item) {
-            if (now()->diffInMinutes($tokenFetchedAt) >= 55) {
+            if ($tokenFetchedAt->diffInMinutes(now()) >= 55) {
                 $this->info('Token expiring, refreshing...');
                 $token = $this->bc->getAccessToken(forceRefresh: true);
                 $tokenFetchedAt = now();

@@ -25,7 +25,7 @@ class SyncItemAttributesCommand extends Command
         $startedAt = now();
         $this->info('Fetching item attribute values from Business Central...');
 
-        $token = $this->bc->getAccessToken();
+        $token = $this->bc->getAccessToken(forceRefresh: true);
         $tokenFetchedAt = now();
 
         $url = config('bc.api_base_url')
@@ -35,7 +35,7 @@ class SyncItemAttributesCommand extends Command
         $items = collect();
 
         do {
-            if (now()->diffInMinutes($tokenFetchedAt) >= 55) {
+            if ($tokenFetchedAt->diffInMinutes(now()) >= 55) {
                 $token = $this->bc->getAccessToken(forceRefresh: true);
                 $tokenFetchedAt = now();
             }

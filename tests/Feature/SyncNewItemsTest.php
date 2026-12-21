@@ -36,10 +36,11 @@ function makeNewItemsExistingItem(string $no, string $categoryCode): Item
  * @param  array<string, string>  $catalog  item no => category code
  * @param  array<int, string>  $failingDetailNos
  * @param  array<int, string>  $notArrivedNos  items with no item ledger entries yet
+ * @param  array<int, string>  $inStockNos  items with inventory in the BC item list
  */
-function fakeBcCatalog(array $catalog, array &$failingDetailNos = [], array &$notArrivedNos = []): void
+function fakeBcCatalog(array $catalog, array &$failingDetailNos = [], array &$notArrivedNos = [], array $inStockNos = []): void
 {
-    Http::fake(function (Request $request) use ($catalog, &$failingDetailNos, &$notArrivedNos) {
+    Http::fake(function (Request $request) use ($catalog, &$failingDetailNos, &$notArrivedNos, $inStockNos) {
         $url = urldecode($request->url());
 
         if (str_contains($url, 'Item_Ledger_Entries')) {
@@ -62,7 +63,11 @@ function fakeBcCatalog(array $catalog, array &$failingDetailNos = [], array &$no
         }
 
         if (! str_contains($url, '$expand')) {
-            $list = collect($catalog)->map(fn ($code, $no) => ['no' => $no, 'itemCategoryCode' => $code]);
+            $list = collect($catalog)->map(fn ($code, $no) => [
+                'no' => $no,
+                'itemCategoryCode' => $code,
+                'inventory' => in_array($no, $inStockNos) ? 3 : 0,
+            ]);
 
             return Http::response(['value' => $list->values()->all()]);
         }
@@ -141,6 +146,20 @@ it('skips new items that have no item ledger entries yet', function () {
 
     Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), "itemsDetailed('ONWAY1')"));
     Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), "no eq 'ONWAY1'"));
+});
+
+it('imports in-stock items without item ledger entries', function () {
+    makeNewItemsCategory('LEAF');
+
+    $noFailures = [];
+    $notArrived = ['STOCK1', 'ONWAY1'];
+    fakeBcCatalog(['STOCK1' => 'LEAF', 'ONWAY1' => 'LEAF', 'SOLDOUT1' => 'LEAF'], $noFailures, $notArrived, ['STOCK1']);
+
+    $this->artisan('items:sync')->assertSuccessful();
+
+    expect(Item::pluck('no')->sort()->values()->all())->toBe(['SOLDOUT1', 'STOCK1']);
+
+    Http::assertNotSent(fn (Request $request) => str_contains(urldecode($request->url()), "Item_No eq 'STOCK1'"));
 });
 
 it('makes no item requests when none of the new items have arrived', function () {
@@ -275,4 +294,32 @@ it('syncs weights only for live items without weights when using --missing', fun
 
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request) => str_contains(urldecode($request->url()), "Item_No eq 'NOWEIGHT'"));
+});
+
+it('switches to a new token when the current one is about to expire', function () {
+    makeNewItemsCategory('LEAF');
+
+    $this->mock(BusinessCentralService::class, function ($mock) {
+        $mock->shouldReceive('getAccessToken')
+            ->with(true)
+            ->twice()
+            ->andReturn('first-token', 'second-token');
+    });
+
+    Http::fake(function (Request $request) {
+        if (str_contains(urldecode($request->url()), 'select=no,itemCategoryCode') && ! str_contains($request->url(), 'expand')) {
+            $this->travel(56)->minutes();
+        }
+
+        return null;
+    });
+    fakeBcCatalog(['NEW1' => 'LEAF']);
+
+    $this->artisan('items:sync')->assertSuccessful();
+
+    $tokens = Http::recorded()->map(fn (array $pair) => $pair[0]->header('Authorization')[0]);
+
+    expect($tokens->first())->toBe('Bearer first-token')
+        ->and($tokens->last())->toBe('Bearer second-token')
+        ->and(Item::where('no', 'NEW1')->exists())->toBeTrue();
 });

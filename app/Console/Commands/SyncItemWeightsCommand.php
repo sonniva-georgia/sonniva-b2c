@@ -25,7 +25,7 @@ class SyncItemWeightsCommand extends Command
         $startedAt = now();
         $this->info('Starting item weights sync...');
 
-        $token = $this->bc->getAccessToken();
+        $token = $this->bc->getAccessToken(forceRefresh: true);
         $tokenFetchedAt = now();
 
         $no = $this->argument('no');
@@ -48,7 +48,7 @@ class SyncItemWeightsCommand extends Command
         $bar->start();
 
         foreach ($items->chunk(50) as $chunk) {
-            if (now()->diffInMinutes($tokenFetchedAt) >= 55) {
+            if ($tokenFetchedAt->diffInMinutes(now()) >= 55) {
                 $token = $this->bc->getAccessToken(forceRefresh: true);
                 $tokenFetchedAt = now();
             }

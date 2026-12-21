@@ -227,6 +227,34 @@ it('skips fetching a new item by number when it has not arrived in the warehouse
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'itemsDetailed'));
 });
 
+it('fetches an in-stock new item by number even without item ledger entries', function () {
+    $category = makeSyncItemsCategory();
+
+    $this->mock(BusinessCentralService::class, function ($mock) {
+        $mock->shouldReceive('getAccessToken')->andReturn('fake-token');
+    });
+
+    Http::fake([
+        '*/items?*' => Http::response(['value' => [[
+            'no' => 'STOCK1',
+            'itemCategoryCode' => $category->code,
+            'description' => 'In Stock',
+            'itemReview' => null,
+            'inventory' => 4,
+            'baseUOMDesc' => null,
+            'unitPrice' => 10,
+            'minQtyUnitPrice' => 0,
+            'itemAttributeValues' => [],
+        ]]]),
+        '*itemsDetailed*' => Http::response(['itemUnitPrices' => []]),
+        '*Item_Ledger_Entries*' => Http::response(['value' => []]),
+    ]);
+
+    $this->artisan('items:sync', ['no' => 'STOCK1'])->assertSuccessful();
+
+    expect(Item::withTrashed()->where('no', 'STOCK1')->exists())->toBeTrue();
+});
+
 it('refreshes an existing item by number without checking the item ledger', function () {
     $category = makeSyncItemsCategory();
 
