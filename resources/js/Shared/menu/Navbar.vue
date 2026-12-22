@@ -16,7 +16,7 @@ const isAuthenticated = computed(() => page.props.isLoggedIn);
 const categories = page.props.categories ?? []
 
 const searchOpen = ref(false)
-const searchInput = ref(null)
+const searchBar = ref(null)
 const mobileMenuRef = ref(null)
 
 const linguiseMountPoint = ref(null)
@@ -32,7 +32,7 @@ onMounted(() => {
 const openSearch = async () => {
     searchOpen.value = true
     await nextTick()
-    searchInput.value?.focus()
+    searchBar.value?.inputRef?.focus()
 }
 </script>
 
@@ -45,7 +45,7 @@ const openSearch = async () => {
                 <template v-if="searchOpen">
                     <div class="flex lg:hidden items-center w-full gap-1">
                         <div class="flex-1">
-                            <SearchBar @close="searchOpen = false" :placeholder="$t('common.searchShort')" />
+                            <SearchBar ref="searchBar" @close="searchOpen = false" :placeholder="$t('common.searchShort')" />
                         </div>
                         <button @click="searchOpen = false" class="p-2 text-gray-500 hover:text-gray-900">
                             <i class="pi pi-times text-"></i>

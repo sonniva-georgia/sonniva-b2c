@@ -132,7 +132,7 @@ defineExpose({ inputRef });
                 name="q"
                 :placeholder="placeholderText"
                 @keydown.escape="showDropdown = false"
-                class="w-full bg-transparent outline-none text-sm text-gray-700 placeholder-gray-400 [&::-webkit-search-cancel-button]:cursor-pointer"
+                class="w-full bg-transparent outline-none text-base sm:text-sm text-gray-700 placeholder-gray-400 [&::-webkit-search-cancel-button]:cursor-pointer"
             />
         </form>
 
