@@ -42,16 +42,14 @@ const slides = computed(() => {
 <template>
     <div class="flex flex-col gap-3">
 
-        <!-- No image/video placeholder -->
         <div
             v-if="!slides.length"
-            class="w-full rounded-3xl border border-gray-100 shadow-sm h-[270px] sm:h-[500px] bg-gray-50 flex flex-col items-center justify-center gap-3 text-gray-300"
+            class="w-full rounded-3xl border border-gray-100 shadow-sm h-[430px] sm:h-[500px] bg-gray-50 flex flex-col items-center justify-center gap-3 text-gray-300"
         >
             <i class="pi pi-image text-6xl"></i>
             <span class="text-sm">{{ $t('gallery.noImage') }}</span>
         </div>
 
-        <!-- Main Swiper -->
         <div v-else class="relative">
             <slot name="badge" />
 
@@ -60,7 +58,7 @@ const slides = computed(() => {
                 :thumbs="{ swiper: thumbsSwiper }"
                 :navigation="true"
                 :loop="slides.length > 1"
-                class="main-gallery w-full rounded-3xl overflow-hidden border border-gray-100 shadow-sm h-[270px] sm:h-[500px]"
+                class="main-gallery w-full rounded-3xl overflow-hidden border border-gray-100 shadow-sm h-[430px] sm:h-[500px]"
             >
                 <SwiperSlide v-for="(slide, i) in slides" :key="i" class="bg-white flex items-center justify-center">
                     <img
@@ -81,7 +79,6 @@ const slides = computed(() => {
             </Swiper>
         </div>
 
-        <!-- Thumbs Swiper -->
         <Swiper
             v-if="slides.length > 1"
             :modules="modules"
@@ -129,7 +126,6 @@ const slides = computed(() => {
 }
 
 
-/* Active thumb highlight */
 .thumbs-gallery .swiper-slide-thumb-active div {
     border-color: #f59e0b;
     opacity: 1;
