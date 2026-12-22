@@ -53,7 +53,7 @@ class AdminUserController extends Controller
     private function filteredUsers(Request $request): Builder
     {
         return User::query()
-            ->when($request->filled('tax_id'), fn ($q) => $q->where('tax_id', $request->string('tax_id')))
+            ->when($request->filled('tax_id'), fn ($q) => $q->where('tax_id', 'like', '%'.$request->string('tax_id').'%'))
             ->when($request->filled('phone'), fn ($q) => $q->where('phone', 'like', '%'.$request->string('phone').'%'))
             ->when($request->filled('name'), function ($q) use ($request) {
                 $name = '%'.$request->string('name').'%';

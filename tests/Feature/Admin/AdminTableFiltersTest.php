@@ -69,6 +69,18 @@ it('paginates users on the server and totals paid orders of every filtered user'
         ));
 });
 
+it('filters users by part of their tax id', function () {
+    User::factory()->create(['tax_id' => '405123456']);
+    User::factory()->create(['tax_id' => '201999888']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['tax_id' => '1234']))
+        ->assertInertia(fn ($page) => $page->loadDeferredProps(fn ($reload) => $reload
+            ->where('users.total', 1)
+            ->where('users.data.0.tax_id', '405123456')
+        ));
+});
+
 it('exports every filtered user with paid order counts', function () {
     $user = User::factory()->create(['name' => 'Nino', 'lastname' => 'Beridze', 'phone' => '+995555123456']);
     User::factory()->create(['phone' => '+995599000000']);
