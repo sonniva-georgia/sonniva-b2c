@@ -20,7 +20,7 @@ class SalesController extends Controller
             ->orderByDesc('online_only_discount')
             ->orderByDesc('discount')
             ->orderBy('id')
-            ->paginate(24)
+            ->paginate(25)
             ->withQueryString();
 
         if ($request->wantsJson()) {
