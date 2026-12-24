@@ -1,4 +1,4 @@
-import { reactive, computed, watch } from 'vue'
+import { reactive, computed } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import { useToast } from 'primevue/usetoast'
@@ -45,10 +45,7 @@ export function useCart() {
         if (state.ready && lastSetupLoginState !== null && lastSetupLoginState !== currentLoginState) {
             clearState()  // sets state.ready = false; falls through to re-initialize
 
-            // On logout, guestCart in localStorage may be mirroring this user's own
-            // cart (the deep watch below persists state.items regardless of auth
-            // state) — wipe it so it can't leak into whichever account logs in next
-            // on this browser (e.g. admin logging into a customer's account to help).
+            // Never let a leftover guest cart leak into the next account on this browser.
             if (!currentLoginState) {
                 localStorage.removeItem(STORAGE_KEYS.guestCart)
             }
@@ -98,6 +95,8 @@ export function useCart() {
                     localStorage.removeItem(STORAGE_KEYS.guestCart)
                     if (page.component === 'Cart/Index') router.reload({ only: ['cartItems'] })
                 }).catch(() => {})
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.guestCart)
             }
 
             Object.assign(state.items, serverItems)
@@ -364,12 +363,6 @@ export function useCart() {
     }
 
     if (!import.meta.env.SSR) setup()
-
-    watch(
-        () => ({ ...state.items }),
-        () => saveToStorage(),
-        { deep: true }
-    )
 
     return { addToCart, buyNow, updateQuantity, removeFromCart, removeSelectedFromCart, toggleService, isInCart, getQuantity, getSelectedUOM, hasService, isLoading, uniqueCount, count, syncFromServer }
 }
