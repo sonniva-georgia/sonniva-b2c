@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Concerns\ReturnsToPreviousPage;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\RecaptchaV3;
 use App\Services\Auth\RegisterService;
+use App\Services\Cart\GuestCartService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +17,8 @@ use Throwable;
 
 class RegisterController extends Controller
 {
+    use ReturnsToPreviousPage;
+
     protected RegisterService $registerService;
 
     public function __construct(RegisterService $registerService)
@@ -30,6 +34,8 @@ class RegisterController extends Controller
 
     public function showRegisterForm()
     {
+        $this->rememberPreviousPage();
+
         return Inertia::render('Auth/Register');
     }
 
@@ -142,7 +148,7 @@ class RegisterController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function verifyCode(Request $request)
+    public function verifyCode(Request $request, GuestCartService $guestCart)
     {
         $request->validate([
             'otp' => 'required|string|size:6',
@@ -194,9 +200,11 @@ class RegisterController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        $guestCart->moveToAccount($user, (array) $request->input('guest_cart'));
+
         // Clean up session
         session()->forget(['otp', 'otp_expires_at', 'phone', 'register_data']);
 
-        return to_route('account.index');
+        return $this->redirectToPreviousPage(route('account.index'));
     }
 }

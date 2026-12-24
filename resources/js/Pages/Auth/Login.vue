@@ -1,8 +1,11 @@
 <script setup>
 import {Link, useForm, Head} from '@inertiajs/vue3';
 import { Divider } from 'primevue';
+import { useCart } from '@/composables/useCart';
 
 const props = defineProps(['errors']);
+
+const { guestCartItems } = useCart();
 
 const form = useForm({
     login: null,   // <-- single field for email or mobile
@@ -11,7 +14,7 @@ const form = useForm({
 })
 
 function login() {
-    form.post(route('login.post'), {
+    form.transform((data) => ({ ...data, guest_cart: guestCartItems() })).post(route('login.post'), {
         replace: true,
         preserveState: true,
         onSuccess: () => {

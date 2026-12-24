@@ -1,15 +1,18 @@
 <script setup>
 import {Head, useForm} from '@inertiajs/vue3';
 import {useToast} from "primevue/usetoast";
+import { useCart } from '@/composables/useCart';
 
 const toast = useToast();
 const props = defineProps(['errors']);
+
+const { guestCartItems } = useCart();
 
 const form = useForm({
     otp: null,
 })
 async function  verifyPhone(){
-    form.post(route('register.verify-code'), {
+    form.transform((data) => ({ ...data, guest_cart: guestCartItems() })).post(route('register.verify-code'), {
         onSuccess: (res) => {
             form.reset();
         },

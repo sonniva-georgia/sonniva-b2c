@@ -81,10 +81,7 @@ export function useCart() {
                 : []
 
             if (unsyncedKeys.length) {
-                const items = unsyncedKeys.map(key => {
-                    const [id, uom] = key.split('__')
-                    return { id, quantity: storage.items[key], uom: uom ?? null, with_service: storage.services[key] ?? false }
-                })
+                const items = guestCartItems().filter(item => unsyncedKeys.includes(cartKey(item.id, item.uom)))
                 axios.post(apiRoute('api.cart.sync'), { items }).then(({ data }) => {
                     Object.keys(state.items).forEach(k => delete state.items[k])
                     Object.keys(state.uoms).forEach(k => delete state.uoms[k])
@@ -352,6 +349,15 @@ export function useCart() {
         }
     }
 
+    function guestCartItems() {
+        const storage = loadFromStorage()
+
+        return Object.keys(storage.items).map(key => {
+            const [id, uom] = key.split('__')
+            return { id, quantity: storage.items[key], uom: uom ?? null, with_service: storage.services[key] ?? false }
+        })
+    }
+
     function saveToStorage() {
         try {
             localStorage.setItem(STORAGE_KEYS.guestCart, JSON.stringify({
@@ -364,5 +370,5 @@ export function useCart() {
 
     if (!import.meta.env.SSR) setup()
 
-    return { addToCart, buyNow, updateQuantity, removeFromCart, removeSelectedFromCart, toggleService, isInCart, getQuantity, getSelectedUOM, hasService, isLoading, uniqueCount, count, syncFromServer }
+    return { addToCart, buyNow, updateQuantity, removeFromCart, removeSelectedFromCart, toggleService, isInCart, getQuantity, getSelectedUOM, hasService, isLoading, uniqueCount, count, syncFromServer, guestCartItems }
 }

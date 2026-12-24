@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Concerns\ReturnsToPreviousPage;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\LoginService;
+use App\Services\Cart\GuestCartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class LoginController extends Controller
 {
+    use ReturnsToPreviousPage;
+
     protected LoginService $loginService;
 
     public function __construct(LoginService $loginService)
@@ -19,17 +23,12 @@ class LoginController extends Controller
 
     public function showLoginForm()
     {
-        if (! session()->has('url.intended')) {
-            $previous = url()->previous();
-            if ($previous && $previous !== route('login')) {
-                session()->put('url.intended', $previous);
-            }
-        }
+        $this->rememberPreviousPage();
 
         return Inertia::render('Auth/Login');
     }
 
-    public function login(Request $request)
+    public function login(Request $request, GuestCartService $guestCart)
     {
         $credentials = $request->validate([
             'login' => 'required|string',
@@ -50,12 +49,13 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         $user = $result['user'];
+        $guestCart->moveToAccount($user, (array) $request->input('guest_cart'));
 
         if ($user->can('access-admin')) {
             return to_route('admin.index');
         }
 
-        return redirect()->intended('home');
+        return $this->redirectToPreviousPage(route('home'));
     }
 
     /*

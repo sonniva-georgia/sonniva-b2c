@@ -14,10 +14,7 @@ it('logs in with a valid email and password', function () {
         'password' => 'password',
     ]);
 
-    // LoginController redirects to the literal path "home", not the "/" route named
-    // "home" - so this lands on /home rather than route('home'). Asserting the actual
-    // current behavior here; see note to the team about this likely being unintended.
-    $response->assertRedirect('/home');
+    $response->assertRedirect(route('home'));
     $this->assertAuthenticatedAs($user);
 });
 
@@ -33,7 +30,7 @@ it('logs in with a valid phone and password', function () {
         'password' => 'password',
     ]);
 
-    $response->assertRedirect('/home');
+    $response->assertRedirect(route('home'));
     $this->assertAuthenticatedAs($user);
 });
 
