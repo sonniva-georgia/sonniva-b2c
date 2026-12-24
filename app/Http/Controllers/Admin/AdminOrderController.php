@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendOrderEmailJob;
 use App\Jobs\SendOrderToBCJob;
-use App\Mail\ReadyOrderEmail;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\SmsService;
@@ -13,7 +12,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -219,29 +217,15 @@ class AdminOrderController extends Controller
 
     public function markAsReady(Request $request, Order $order): RedirectResponse
     {
-        $order->update([
-            'status' => 'ready',
-            'ready_at' => now(),
+        $request->validate([
+            'ready' => ['required', 'boolean'],
         ]);
 
-        if ($request->boolean('inform_user', true)) {
-            $order->load('user');
-            $invoice = $order->invoice_no;
+        abort_unless($order->canBePickedUp(), 422);
 
-            $message = match ($order->delivery_type) {
-                'office' => "თქვენი შეკვეთა ინვოისის ნომრით (#{$invoice}) მზად არის. შეგიძლიათ გაიტანოთ ადგილიდან.",
-                'tbilisi', 'regions' => "თქვენი შეკვეთა ინვოისის ნომრით (#{$invoice}) მზად არის. შეკვეთა გამოგზავნილია მისამართზე.",
-                default => "თქვენი შეკვეთა ინვოისის ნომრით (#{$invoice}) მზად არის.",
-            };
+        $order->update(['ready_at' => $request->boolean('ready') ? now() : null]);
 
-            $this->smsService->send($order->user->phone, $message, true);
-
-            if ($order->user->email) {
-                Mail::to($order->user->email)->queue(new ReadyOrderEmail($message));
-            }
-        }
-
-        return redirect()->back()->with('message', 'Order marked as ready.');
+        return redirect()->back()->with('message', 'Order pickup status updated.');
     }
 
     public function markAsDispatched(Request $request, Order $order): RedirectResponse

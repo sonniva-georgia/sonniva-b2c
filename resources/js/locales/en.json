@@ -369,6 +369,7 @@
             "pending": "Unconfirmed",
             "paid": "Paid",
             "ready": "Ready",
+            "readyForPickup": "Ready for pickup",
             "dispatched": "Dispatched",
             "delivered": "Delivered",
             "cancelled": "Declined",

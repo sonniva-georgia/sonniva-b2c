@@ -288,14 +288,6 @@ function getMenuItems(order) {
         });
     }
 
-    // if (order.status === 'paid') {
-    //     items.push({
-    //         label:   'Mark Ready (no notify)',
-    //         icon:    'pi pi-box',
-    //         command: () => confirmMarkReady(order, false),
-    //     });
-    // }
-
     if (can('orders.delete')) {
         items.push({
             label:   'Delete',
@@ -354,7 +346,6 @@ function submitSendPdf() {
 function confirmStatusChange(order, newStatus) {
     const config = {
         paid:      { label: 'Approve',     severity: 'info',    route: 'admin.orders.approve', params: {} },
-        ready:     { label: 'Mark Ready',  severity: 'success', route: 'admin.orders.ready',   params: { inform_user: true } },
         cancelled: { label: 'Cancel',      severity: 'danger',  route: 'admin.orders.cancel',  params: {} },
     }[newStatus];
 
@@ -393,18 +384,29 @@ function confirmSendToOnway(order) {
     });
 }
 
-function confirmMarkReady(order, informUser) {
+function canBePickedUp(order) {
+    return order.delivery_type === 'office' && ['paid', 'limit'].includes(order.status);
+}
+
+function isReadyForPickup(order) {
+    return canBePickedUp(order) && !!order.ready_at;
+}
+
+function confirmToggleReady(order) {
+    const ready = !order.ready_at;
+    const orderNo = order.invoice_no ?? order.id.slice(0, 8);
+
     confirm.require({
-        message: `Mark order ${order.invoice_no ?? order.id.slice(0, 8)} as ready${informUser ? ' and notify customer' : ' (no notification)'}?`,
+        message: ready ? `Mark order ${orderNo} as ready for pickup?` : `Remove the ready mark from order ${orderNo}?`,
         header: 'Confirm',
         icon: 'pi pi-exclamation-triangle',
         rejectProps: { label: 'No', severity: 'secondary', outlined: true },
-        acceptProps: { label: 'Mark Ready', severity: 'success' },
+        acceptProps: ready ? { label: 'Mark Ready', severity: 'success' } : { label: 'Remove Mark', severity: 'danger' },
         accept: () => {
-            router.put(route('admin.orders.ready', order.id), { inform_user: informUser }, {
+            router.put(route('admin.orders.ready', order.id), { ready }, {
                 preserveScroll: true,
-                onSuccess: () => toast.add({ severity: 'success', summary: 'Updated', detail: 'Order marked as ready.', life: 3000 }),
-                onError:   () => toast.add({ severity: 'error',   summary: 'Error',   detail: 'Failed to update status.', life: 3000 }),
+                onSuccess: () => toast.add({ severity: 'success', summary: 'Updated', detail: ready ? 'Order is ready for pickup.' : 'Ready mark removed.', life: 3000 }),
+                onError:   () => toast.add({ severity: 'error',   summary: 'Error',   detail: 'Failed to update order.', life: 3000 }),
             });
         },
     });
@@ -762,6 +764,18 @@ function confirmMarkDelivered(order) {
                         <template #body="{ data }">
                             <div class="flex items-center gap-1">
                                 <Button
+                                    v-if="can('orders.process') && canBePickedUp(data)"
+                                    :icon="data.ready_at ? 'pi pi-check-square' : 'pi pi-stop'"
+                                    size="small"
+                                    variant="text"
+                                    raised
+                                    rounded
+                                    :severity="data.ready_at ? 'success' : 'secondary'"
+                                    :aria-label="data.ready_at ? 'Unmark ready for pickup' : 'Mark ready for pickup'"
+                                    @click="confirmToggleReady(data)"
+                                    v-tooltip.top="data.ready_at ? 'Ready for pickup (click to undo)' : 'Mark ready for pickup'"
+                                />
+                                <Button
                                     icon="pi pi-eye"
                                     size="small"
                                     variant="text"
@@ -797,19 +811,8 @@ function confirmMarkDelivered(order) {
                                     @click="confirmStatusChange(data, 'paid')"
                                     v-tooltip.top="'Mark Paid'"
                                 />
-                                <!-- <Button
-                                    v-if="data.status === 'paid' || data.status === 'limit'"
-                                    icon="pi pi-box"
-                                    size="small"
-                                    variant="text"
-                                    raised
-                                    rounded
-                                    severity="success"
-                                    @click="confirmMarkReady(data, true)"
-                                    v-tooltip.top="'Mark Ready'"
-                                /> -->
                                 <Button
-                                    v-if="can('orders.process') && (data.status === 'paid' || data.status === 'limit')"
+                                    v-if="can('orders.process') && ['paid', 'limit'].includes(data.status) && !isReadyForPickup(data)"
                                     icon="pi pi-truck"
                                     size="small"
                                     variant="text"
@@ -820,7 +823,7 @@ function confirmMarkDelivered(order) {
                                     v-tooltip.top="'Mark as Dispatched'"
                                 />
                                 <Button
-                                    v-if="can('orders.process') && data.status === 'dispatched'"
+                                    v-if="can('orders.process') && (data.status === 'dispatched' || isReadyForPickup(data))"
                                     icon="pi pi-verified"
                                     size="small"
                                     variant="text"

@@ -369,6 +369,7 @@
             "pending": "Не подтверждён",
             "paid": "Оплачен",
             "ready": "Готов",
+            "readyForPickup": "Готов к выдаче",
             "dispatched": "Отправлен",
             "delivered": "Доставлен",
             "cancelled": "Отклонён",

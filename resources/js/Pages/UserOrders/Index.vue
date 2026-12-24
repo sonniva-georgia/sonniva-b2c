@@ -126,7 +126,8 @@ function imageUrl(orderItem) {
                             <p class="text-xs text-gray-400">{{ $t('orders.orderNo') }}</p>
                             <p class="font-mono text-sm font-semibold text-gray-800">{{ order.invoice_no ?? '—' }}</p>
                         </div>
-                        <Tag :value="statusLabelKey[order.status] ? $t(statusLabelKey[order.status]) : order.status" :severity="statusSeverity[order.status]" />
+                        <Tag v-if="order.ready_for_pickup" :value="$t('orders.status.readyForPickup')" severity="success" />
+                        <Tag v-else :value="statusLabelKey[order.status] ? $t(statusLabelKey[order.status]) : order.status" :severity="statusSeverity[order.status]" />
                     </div>
 
                     <div class="flex items-center gap-2">

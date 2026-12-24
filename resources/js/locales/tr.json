@@ -369,6 +369,7 @@
             "pending": "Onaylanmadı",
             "paid": "Ödendi",
             "ready": "Hazır",
+            "readyForPickup": "Teslim alınmaya hazır",
             "dispatched": "Gönderildi",
             "delivered": "Teslim edildi",
             "cancelled": "Reddedildi",

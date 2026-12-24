@@ -108,6 +108,16 @@ class Order extends Model
         return round((float) $this->wholesale_discount + $lineDiscount, 2);
     }
 
+    public function canBePickedUp(): bool
+    {
+        return $this->delivery_type === 'office' && in_array($this->status, ['paid', 'limit']);
+    }
+
+    public function isReadyForPickup(): bool
+    {
+        return $this->canBePickedUp() && $this->ready_at !== null;
+    }
+
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);

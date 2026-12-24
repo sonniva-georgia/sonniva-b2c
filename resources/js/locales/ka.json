@@ -369,6 +369,7 @@
             "pending": "დაუდასტურებელი",
             "paid": "გადახდილი",
             "ready": "მზადაა",
+            "readyForPickup": "მზადაა გასატანად",
             "dispatched": "გაგზავნილია",
             "delivered": "ჩაბარებულია",
             "cancelled": "უარყოფილი",

@@ -103,7 +103,8 @@ function providerText(provider) {
                     <i class="pi pi-calendar text-xs"></i>
                     <span class="text-xs">{{ order.created_at }}</span>
                 </div>
-                <Tag :value="orderStatusLabelKey[order.status] ? $t(orderStatusLabelKey[order.status]) : order.status" :severity="statusSeverity[order.status]" />
+                <Tag v-if="order.ready_for_pickup" :value="$t('orders.status.readyForPickup')" severity="success" />
+                <Tag v-else :value="orderStatusLabelKey[order.status] ? $t(orderStatusLabelKey[order.status]) : order.status" :severity="statusSeverity[order.status]" />
             </div>
 
             <!-- Delivery & Payment -->

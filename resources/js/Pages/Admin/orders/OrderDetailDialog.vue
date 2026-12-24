@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
@@ -31,9 +31,15 @@ async function open(id) {
 
 defineExpose({ open });
 
+const isReadyForPickup = computed(() =>
+    order.value?.delivery_type === 'office'
+    && ['paid', 'limit'].includes(order.value.status)
+    && !!order.value.ready_at
+);
+
 function confirmStatusChange(newStatus) {
-    const labels     = { paid: 'Mark Paid', ready: 'Mark Ready', delivered: 'Mark Delivered', cancelled: 'Cancel' };
-    const severities = { paid: 'info',      ready: 'success',    delivered: 'success',         cancelled: 'danger' };
+    const labels     = { paid: 'Mark Paid', delivered: 'Mark Delivered', cancelled: 'Cancel' };
+    const severities = { paid: 'info',      delivered: 'success',         cancelled: 'danger' };
 
     confirm.require({
         message: `Change order ${order.value.invoice_no ?? order.value.id.slice(0, 8)} status to "${newStatus}"?`,
@@ -48,7 +54,6 @@ function confirmStatusChange(newStatus) {
 function updateStatus(newStatus) {
     const routeMap = {
         paid:      { name: 'admin.orders.approve', params: {} },
-        ready:     { name: 'admin.orders.ready',   params: { inform_user: true } },
         delivered: { name: 'admin.orders.deliver', params: {} },
         cancelled: { name: 'admin.orders.cancel',  params: {} },
     };
@@ -348,16 +353,8 @@ const providerLabel = {
                     size="small"
                     @click="confirmStatusChange('paid')"
                 />
-                <!-- <Button
-                    v-if="order.status === 'paid'"
-                    label="Mark Ready"
-                    icon="pi pi-box"
-                    severity="success"
-                    size="small"
-                    @click="confirmStatusChange('ready')"
-                /> -->
                 <Button
-                    v-if="can('orders.process') && order.status === 'paid'"
+                    v-if="can('orders.process') && order.status === 'paid' && !isReadyForPickup"
                     label="Mark Dispatched"
                     icon="pi pi-truck"
                     severity="success"
@@ -365,7 +362,7 @@ const providerLabel = {
                     @click="openDispatchDialog"
                 />
                 <Button
-                    v-if="can('orders.process') && order.status === 'dispatched'"
+                    v-if="can('orders.process') && (order.status === 'dispatched' || isReadyForPickup)"
                     label="Mark Delivered"
                     icon="pi pi-verified"
                     severity="success"
