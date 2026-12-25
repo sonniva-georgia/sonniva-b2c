@@ -24,6 +24,16 @@ const branches = [
                     <i class="pi pi-instagram text-lg lg:text-2xl instagram-icon"></i>
                 </a>
             </div>
+
+            <div class="flex items-center gap-3">
+                <a href="https://apps.apple.com/ge/app/sonniva/id6843981590" target="_blank" rel="noopener noreferrer">
+                    <img src="/app-badges/app-store.svg" alt="Download on the App Store" class="h-10 w-auto" />
+                </a>
+
+                <a href="https://play.google.com/store/apps/details?id=ge.sonniva.mobile" target="_blank" rel="noopener noreferrer">
+                    <img src="/app-badges/google-play.png" alt="Get it on Google Play" class="h-10 w-auto" />
+                </a>
+            </div>
         </div>
 
         <div class="flex flex-col items-center space-y-3 order-3 sm:order-2">

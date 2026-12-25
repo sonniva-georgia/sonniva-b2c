@@ -9,7 +9,7 @@
         <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicon.png') }}">
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon.png') }}">
         <meta name="theme-color" content="#6777ef"/>
-{{--        <link rel="manifest" href="{{ asset('/manifest.json') }}">--}}
+        <meta name="apple-itunes-app" content="app-id=6843981590">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
