@@ -1,14 +1,14 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import { useLocalStorage } from '@vueuse/core'
+import { ref } from 'vue'
+import { useLocalStorage, useTimeoutFn } from '@vueuse/core'
 
 const visible = ref(false)
 const dontShowAgain = ref(false)
 const dismissed = useLocalStorage('checkout_holiday_notice_dismissed', false)
 
-onMounted(() => {
+useTimeoutFn(() => {
     visible.value = !dismissed.value && new Date() < new Date('2027-01-04T00:00:00+04:00')
-})
+}, 1500)
 
 const acknowledge = () => {
     dismissed.value = dontShowAgain.value
