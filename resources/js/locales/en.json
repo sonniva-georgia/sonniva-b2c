@@ -833,5 +833,11 @@
     },
     "services": {
         "NONINV261": "Aluminium cutting service"
+    },
+    "holidayNotice": {
+        "title": "📢 Dear customers!",
+        "body": "Please note that Sonniva Georgia branches will be closed from <span class='font-bold text-red-600'>December 26 through January 3</span>.\n\n🛒 During the holidays you can still place orders online as usual on this website.\n\nPlease keep in mind that delivery of online orders placed during the holidays will resume on <span class='font-bold text-red-600'>January 4</span>.\n\n🗓️ Both branches will return to their regular schedule on <span class='font-bold text-red-600'>January 4</span>.\n\nThank you for your trust and loyalty!\n\nMerry Christmas and a Happy New Year! We wish you happiness, success and prosperity!",
+        "dontShowAgain": "Don't show again",
+        "acknowledge": "Got it"
     }
 }

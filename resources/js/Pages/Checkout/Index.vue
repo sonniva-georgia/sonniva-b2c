@@ -8,6 +8,7 @@ import { calculateTierPrice, calculateLineTotal, getOriginalPrice, packSize, uni
 import PlacesAutocomplete from '@/Shared/components/PlacesAutocomplete.vue'
 import PrimeInputText from '@/Pages/PrimevueComponents/PrimeInputText.vue'
 import CustomerPicker from '@/Shared/components/CustomerPicker.vue'
+import HolidayNoticeDialog from '@/Shared/holiday/HolidayNoticeDialog.vue'
 import AutoComplete from 'primevue/autocomplete'
 import InputNumber from 'primevue/inputnumber'
 
@@ -626,6 +627,8 @@ function initiatePayment() {
 
 <template>
     <div class="min-h-screen bg-gray-50">
+        <HolidayNoticeDialog />
+
         <div class="px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
 
             <!-- Header -->
